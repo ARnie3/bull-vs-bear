@@ -38,11 +38,21 @@ def analyst_pct(a):
     return round(pts / a["total"])
 
 
+def short_pct(f):
+    """Shorting vs this stock's own normal: share of volume sold short over the last 5 trading days
+    vs the 20 before. Each extra percentage point of shorting moves the bar 1 point bearish, within 25-75%
+    (short volume is noisy, so this bar never shouts)."""
+    if not f:
+        return None
+    return round(max(25, min(75, 50 - f["change_pp"])))
+
+
 COMPONENTS = {
     "news": ("News headlines (7 days)", news_pct),
     "analysts": ("Analyst ratings", analyst_pct),
     "insiders": ("Insider trades (90 days)", insider_pct),
     "buzz": ("Reddit buzz (24h)", buzz_pct),
+    "short": ("Short selling (5 days)", short_pct),
 }
 
 
@@ -62,12 +72,15 @@ def flags(raw, s):
     ins, buzz, ana = raw.get("insiders") or {}, raw.get("buzz"), raw.get("analysts")
     n_buy = len(ins.get("buyers", []))
     # for agreement checks, insider selling alone doesn't count (most of it is routine/planned)
-    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and not (k == "insiders" and not n_buy)]
+    # short volume is left out too: it's noisy and has its own flag (squeeze watch)
+    loud = bool(buzz) and buzz["mentions"] >= 20  # buzz flags need real chatter, not 9 mentions up from 1
+    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k != "short"
+             and not (k == "insiders" and not n_buy)]
 
     if n_buy and (s.get("buzz") is None or s["buzz"] < 50):
         out.append(dict(kind="bull", label="Quiet accumulation",
                         why="Insiders are buying while Reddit is quiet or cooling."))
-    if s.get("buzz") is not None and s["buzz"] >= 70 and (
+    if loud and s["buzz"] >= 70 and (
             (ins and not n_buy and len(ins.get("sellers", [])) >= 2) or
             (ana and ana.get("buys_3m_ago") is not None and ana["strong_buy"] + ana["buy"] < ana["buys_3m_ago"])):
         out.append(dict(kind="bear", label="Hype warning",
@@ -75,6 +88,10 @@ def flags(raw, s):
     if n_buy and s.get("news") is not None and s["news"] <= 40:
         out.append(dict(kind="bull", label="Bad news, insiders buying",
                         why="Headlines are negative, but insiders are buying with their own money."))
+    sh = raw.get("short")
+    if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["buzz"] >= 65:
+        out.append(dict(kind="mixed", label="Squeeze watch",
+                        why=f"Shorting is up to {sh['recent_pct']:.0f}% of volume while Reddit buzz is rising."))
     if ana and ana.get("buys_3m_ago") is not None:
         d = ana["strong_buy"] + ana["buy"] - ana["buys_3m_ago"]
         if d >= 3:

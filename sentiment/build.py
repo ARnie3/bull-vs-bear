@@ -8,7 +8,7 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 """
 import argparse, datetime as dt, json, os, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, news, analysts
+from . import apewisdom, sec_insiders, news, analysts, finra
 from .score import score, flags, COMPONENTS
 from .common import ROOT, setting
 
@@ -75,6 +75,9 @@ def main():
     log("news headlines (Yahoo Finance RSS)...")
     nws = news.fetch(universe, log=log)
 
+    log("short volume (FINRA)...")
+    shorts = finra.fetch(universe, log=log)
+
     log("analyst ratings (Finnhub)...")
     ana = analysts.fetch(universe, log=log)
 
@@ -82,18 +85,20 @@ def main():
     prev_day, prev = previous(today)
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
         p = prev.get(t)
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
-        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"],
+        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"], short=raw["short"],
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],
-                             n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]))))
+                             n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]),
+                             n_planned=len(raw["insiders"].get("planned_sellers", [])),
+                             planned_value=raw["insiders"].get("planned_value", 0))))
     data = dict(date=today, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
 
     os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)

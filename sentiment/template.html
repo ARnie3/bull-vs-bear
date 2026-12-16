@@ -78,7 +78,7 @@
   <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
-Data: headlines via Yahoo Finance · analyst ratings via Finnhub · Reddit mentions via ApeWisdom · insider trades from SEC Form 4 filings.</footer>
+Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · insider trades from SEC Form 4 filings.</footer>
 
 <script>
 const DATA = /*DATA*/null;
@@ -135,11 +135,14 @@ function why(r) {
     if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` (${buys > a.buys_3m_ago ? "+" : ""}${buys - a.buys_3m_ago} buy ratings vs 3 months ago)`;
     out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}.`);
   }
+  const sh = r.short;
+  if (sh) out.push(`<b>Short selling:</b> ${sh.recent_pct}% of volume this week vs ${sh.base_pct}% normally (${sh.change_pp >= 0 ? "+" : ""}${sh.change_pp} pts).`);
   const i = r.insiders;
   if (i) {
     if (i.n_buyers) out.push(`<b>Insiders buying:</b> ${i.buyers.map(x => `${esc(x.owner)}${x.title ? " (" + esc(x.title) + ")" : ""} ${money(x.value)}`).join(", ")}${i.n_buyers > i.buyers.length ? "…" : ""}.`);
-    if (i.n_sellers) out.push(`<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total (selling is often routine).`);
-    if (!i.n_buyers && !i.n_sellers) out.push(`<b>Insiders:</b> no open-market trades in the last 90 days.`);
+    if (i.n_sellers) out.push(`<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total.`);
+    if (i.n_planned) out.push(`<b>Planned sales (not counted):</b> ${i.n_planned} insider${i.n_planned > 1 ? "s" : ""}, ${money(i.planned_value)} under pre-set trading plans.`);
+    if (!i.n_buyers && !i.n_sellers && !i.n_planned) out.push(`<b>Insiders:</b> no open-market trades in the last 90 days.`);
   }
   return out.join("<br>");
 }
@@ -193,7 +196,7 @@ if (!rows.length) {
   $("date").textContent = `Updated ${DATA.date}.`;
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
-  const rank = { "Quiet accumulation": 0, "Bad news, insiders buying": 1, "Hype warning": 2, "All signals bullish": 3, "All signals bearish": 4 };
+  const rank = { "Quiet accumulation": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "All signals bullish": 4, "All signals bearish": 5 };
   fill("flagged", rows.filter(r => (r.flags || []).some(f => f.label in rank))
     .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 9));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
