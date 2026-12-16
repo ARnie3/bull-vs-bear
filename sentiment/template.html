@@ -79,7 +79,7 @@
   <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
-Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
+Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
 
 <script>
 const DATA = /*DATA*/null;
@@ -128,6 +128,11 @@ function why(r) {
     out.push(`<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
     if (h.length) out.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
+  }
+  const rd = r.reddit;
+  if (rd && rd.comments >= 10) {
+    const tone = rd.score >= 0.05 ? "upbeat" : rd.score <= -0.05 ? "gloomy" : "mixed";
+    out.push(`<b>WallStreetBets:</b> ${rd.comments} comments in the last ${rd.days} day${rd.days > 1 ? "s" : ""}, tone ${tone}.`);
   }
   const bs = r.bluesky;
   if (bs && bs.n >= 5) {

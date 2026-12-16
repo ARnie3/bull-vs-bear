@@ -67,12 +67,24 @@ def bluesky_pct(b):
     return round(100 * (b["pos"] + 2) / (b["pos"] + b["neg"] + 4))
 
 
+def reddit_pct(r):
+    """Reddit opinion: average tone of r/wallstreetbets comments over 3 days (Tradestie), from about -0.3
+    (gloomy) to +0.3 (upbeat). A tone of +0.1 gives about 69%, -0.1 about 31%. Needs 10+ comments.
+    Tickers WallStreetBets isn't talking about fall back to rising/fading chatter (buzz_pct)."""
+    if not r:
+        return None
+    o = r.get("opinion")
+    if o and o["comments"] >= 10:
+        return round(max(15, min(85, 50 + 50 * math.tanh(4 * o["score"]))))
+    return buzz_pct(r.get("buzz"))
+
+
 COMPONENTS = {
     "news": ("News", news_pct),
     "analysts": ("Analysts", analyst_pct),
     "insiders": ("Insiders", insider_pct),
     "stakes": ("Big investors", stakes_pct),
-    "buzz": ("Reddit", buzz_pct),
+    "reddit": ("Reddit", reddit_pct),
     "bluesky": ("Bluesky", bluesky_pct),
     "short": ("Short sellers", short_pct),
 }
@@ -83,6 +95,7 @@ def score(raw):
     out = {k: fn(raw.get(k)) for k, (_, fn) in COMPONENTS.items()}
     vals = [v for v in out.values() if v is not None]
     out["overall"] = round(sum(vals) / len(vals)) if vals else None
+    out["attention"] = buzz_pct(raw.get("buzz"))  # rising/fading Reddit chatter, used by the flags only
     return out
 
 
@@ -99,10 +112,10 @@ def flags(raw, s):
     comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k not in ("short", "bluesky")
              and not (k == "insiders" and not n_buy)]
 
-    if n_buy and (s.get("buzz") is None or s["buzz"] < 50):
+    if n_buy and (s.get("attention") is None or s["attention"] < 50):
         out.append(dict(kind="bull", label="Quiet accumulation",
                         why="Insiders are buying while Reddit is quiet or cooling."))
-    if loud and s["buzz"] >= 70 and (
+    if loud and s["attention"] >= 70 and (
             (ins and not n_buy and len(ins.get("sellers", [])) >= 2) or
             (ana and ana.get("buys_3m_ago") is not None and ana["strong_buy"] + ana["buy"] < ana["buys_3m_ago"])):
         out.append(dict(kind="bear", label="Hype warning",
@@ -119,7 +132,7 @@ def flags(raw, s):
         out.append(dict(kind="bear", label="Big holders exiting",
                         why="An activist, or two or more 5%+ holders, cut below 5% recently."))
     sh = raw.get("short")
-    if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["buzz"] >= 65:
+    if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["attention"] >= 65:
         out.append(dict(kind="mixed", label="Squeeze watch",
                         why=f"Shorting is up to {sh['recent_pct']:.0f}% of volume while Reddit buzz is rising."))
     if ana and ana.get("buys_3m_ago") is not None:
