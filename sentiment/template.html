@@ -42,7 +42,9 @@
   .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
   .mini .pc { font-size:12px; white-space:nowrap; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
-  details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; display:inline-block; padding:6px 10px 6px 0; }
+  :focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
+  .card:focus-visible { outline-offset:3px; }
   details.more::details-content { opacity:0; block-size:0; overflow:hidden;
     transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
   details.more[open]::details-content { opacity:1; block-size:auto; }
@@ -79,12 +81,12 @@
 </header>
 <main>
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
-    <input id="q" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
+    <input id="q" aria-label="Ticker symbol" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
     <button type="submit">Check sentiment</button>
     <button type="button" class="chip" title="Show a random ticker" onclick="spin()">Surprise me</button>
   </form>
   <datalist id="tickers"></datalist>
-  <div id="msg"></div>
+  <div id="msg" aria-live="polite"></div>
   <div id="focus"></div>
 
   <section><h2>Signals worth a look</h2><p class="hint">Where the bars line up, or pull hard against each other.</p><div class="grid" id="flagged"></div></section>
@@ -195,7 +197,7 @@ function chips(r) {
 }
 
 function card(r, big) {
-  return `<div class="card${big ? " big" : ""}" ${big ? "" : `onclick="show('${r.ticker}')"`}>
+  return `<div class="card${big ? " big" : ""}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('${r.ticker}')}"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
     <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
     ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>` : ""}</div>`;
@@ -217,7 +219,7 @@ function show(q) {
     g.style.width = v + "%"; b.style.width = (100 - v) + "%"; k.style.left = `calc(${v}% - 2px)`;
   }));
   history.replaceState(null, "", "#" + t);
-  window.scrollTo({ top: 0, behavior: "smooth" });
+  window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
 function spin() {
