@@ -51,7 +51,10 @@
   .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
   .why b { color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
-  .chip-f { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; border:1px solid; }
+  .chip-f { font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid; font-family:inherit; cursor:pointer; min-height:28px; }
+  .chip-f[aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
+  .flagnote { font-size:13px; color:#374151; margin-top:6px; }
+  .flagnote:empty { display:none; }
   .chip-f.bull { color:var(--bull); border-color:#86efac; background:#f0fdf4; }
   .chip-f.bear { color:var(--bear); border-color:#fca5a5; background:#fef2f2; }
   .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
@@ -193,11 +196,20 @@ function change(r) {
 
 function chips(r) {
   const f = r.flags || [];
-  return f.length ? `<div class="chips">${f.map(x => `<span class="chip-f ${x.kind}" title="${esc(x.why)}">${esc(x.label)}</span>`).join("")}</div>` : "";
+  return f.length ? `<div class="chips">${f.map(x => `<button type="button" class="chip-f ${x.kind}" aria-expanded="false" data-why="${esc(x.why)}" onclick="explain(event, this)">${esc(x.label)}</button>`).join("")}</div><div class="flagnote" aria-live="polite"></div>` : "";
+}
+
+// tap a flag chip to read what it means (tap again to hide); doesn't open the card
+function explain(ev, chip) {
+  ev.stopPropagation();
+  const note = chip.closest(".card").querySelector(".flagnote"), open = chip.getAttribute("aria-expanded") === "true";
+  chip.parentElement.querySelectorAll(".chip-f").forEach(c => c.setAttribute("aria-expanded", "false"));
+  note.textContent = open ? "" : chip.dataset.why;
+  if (!open) chip.setAttribute("aria-expanded", "true");
 }
 
 function card(r, big) {
-  return `<div class="card${big ? " big" : ""}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();show('${r.ticker}')}"`}>
+  return `<div class="card${big ? " big" : ""}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
     <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
     ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>` : ""}</div>`;
