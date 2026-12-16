@@ -9,7 +9,7 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 import argparse, datetime as dt, json, os, sys
 import pandas as pd
 from . import apewisdom, sec_insiders, news, analysts
-from .score import score, COMPONENTS
+from .score import score, flags, COMPONENTS
 from .common import ROOT, setting
 
 FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
@@ -34,6 +34,21 @@ def watchlist():
         return []
     with open(WATCH_FILE, encoding="utf-8") as f:
         return [l.split("#")[0].strip().upper() for l in f if l.split("#")[0].strip()]
+
+
+def previous(today, days=7):
+    """Overall readings from the snapshot closest to `days` ago (or the oldest earlier one if newer)."""
+    hist = os.path.join(ROOT, "history")
+    dates = sorted(f[:-5] for f in os.listdir(hist) if f.endswith(".json") and f[:-5] < today) \
+        if os.path.isdir(hist) else []
+    if not dates:
+        return None, {}
+    target = (dt.date.fromisoformat(today) - dt.timedelta(days=days)).isoformat()
+    older = [d for d in dates if d <= target]
+    day = older[-1] if older else dates[0]
+    with open(os.path.join(hist, day + ".json"), encoding="utf-8") as f:
+        snap = json.load(f)
+    return day, {r["ticker"]: r["scores"].get("overall") for r in snap.get("rows", [])}
 
 
 def main():
@@ -64,19 +79,22 @@ def main():
     ana = analysts.fetch(universe, log=log)
 
     today = dt.date.today().isoformat()
+    prev_day, prev = previous(today)
     rows = []
     for t in universe:
         raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
+        p = prev.get(t)
+        change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
-        rows.append(dict(ticker=t, name=name, scores=s, buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"],
+        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"],
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],
                              n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]))))
-    data = dict(date=today, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
+    data = dict(date=today, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
 
     os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)
     with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:

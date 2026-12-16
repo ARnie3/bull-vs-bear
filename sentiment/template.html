@@ -42,6 +42,14 @@
   .mini .na { color:var(--muted); font-style:italic; }
   .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
   .why b { color:var(--ink); }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
+  .chip-f { font-size:12px; font-weight:600; padding:3px 9px; border-radius:999px; border:1px solid; }
+  .chip-f.bull { color:var(--bull); border-color:#86efac; background:#f0fdf4; }
+  .chip-f.bear { color:var(--bear); border-color:#fca5a5; background:#fef2f2; }
+  .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
+  .chg { font-size:13px; font-weight:600; margin-left:6px; }
+  .chg.up { color:var(--bull); } .chg.dn { color:var(--bear); } .chg.flat { color:var(--muted); }
+  .flagwhy { font-size:13px; color:#374151; margin-top:8px; }
   .hl a { color:inherit; } .hl.up { color:var(--bull); } .hl.dn { color:var(--bear); }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
@@ -63,6 +71,7 @@
   <div id="msg"></div>
   <div id="focus"></div>
 
+  <section><h2>Signals worth a look</h2><p class="hint">Where the bars line up, or pull hard against each other.</p><div class="grid" id="flagged"></div></section>
   <section><h2>Most discussed today</h2><p class="hint">Biggest rise in Reddit mentions vs yesterday.</p><div class="grid" id="hot"></div></section>
   <section><h2>Insider buying</h2><p class="hint">Execs and directors who bought their own stock on the open market in the last 90 days.</p><div class="grid" id="insider"></div></section>
   <section><h2>Most bullish</h2><p class="hint">Highest overall reading today.</p><div class="grid" id="bulls"></div></section>
@@ -135,11 +144,23 @@ function why(r) {
   return out.join("<br>");
 }
 
+function change(r) {
+  if (r.change == null || !DATA.prev_date) return "";
+  const c = r.change, cls = c > 0 ? "up" : c < 0 ? "dn" : "flat";
+  return `<span class="chg ${cls}" title="vs ${DATA.prev_date}">${c > 0 ? "▲ +" + c : c < 0 ? "▼ " + c : "• 0"} since ${DATA.prev_date.slice(5)}</span>`;
+}
+
+function chips(r) {
+  const f = r.flags || [];
+  return f.length ? `<div class="chips">${f.map(x => `<span class="chip-f ${x.kind}" title="${esc(x.why)}">${esc(x.label)}</span>`).join("")}</div>` : "";
+}
+
 function card(r, big) {
   return `<div class="card${big ? " big" : ""}" ${big ? "" : `onclick="show('${r.ticker}')"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
-    <div class="mood">${mood(r.scores.overall)}</div>${tug(r.scores.overall)}
-    ${big ? minis(r) + `<div class="why">${why(r)}</div>` : ""}</div>`;
+    <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
+    ${big ? ((r.flags || []).length ? `<div class="flagwhy">${r.flags.map(x => `<b>${esc(x.label)}:</b> ${esc(x.why)}`).join("<br>")}</div>` : "")
+          + minis(r) + `<div class="why">${why(r)}</div>` : ""}</div>`;
 }
 
 function show(q) {
@@ -172,6 +193,9 @@ if (!rows.length) {
   $("date").textContent = `Updated ${DATA.date}.`;
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
+  const rank = { "Quiet accumulation": 0, "Bad news, insiders buying": 1, "Hype warning": 2, "All signals bullish": 3, "All signals bearish": 4 };
+  fill("flagged", rows.filter(r => (r.flags || []).some(f => f.label in rank))
+    .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 9));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
     .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
   fill("insider", rows.filter(r => r.insiders && r.insiders.n_buyers)

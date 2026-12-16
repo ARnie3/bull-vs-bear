@@ -52,3 +52,40 @@ def score(raw):
     vals = [v for v in out.values() if v is not None]
     out["overall"] = round(sum(vals) / len(vals)) if vals else None
     return out
+
+
+# ---------------------------------------------------------------- flags
+# Plain-English call-outs for when the bars agree or pull against each other.
+# kind: "bull", "bear" or "mixed" (only colours the chip). Rules of thumb, not predictions.
+def flags(raw, s):
+    out = []
+    ins, buzz, ana = raw.get("insiders") or {}, raw.get("buzz"), raw.get("analysts")
+    n_buy = len(ins.get("buyers", []))
+    # for agreement checks, insider selling alone doesn't count (most of it is routine/planned)
+    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and not (k == "insiders" and not n_buy)]
+
+    if n_buy and (s.get("buzz") is None or s["buzz"] < 50):
+        out.append(dict(kind="bull", label="Quiet accumulation",
+                        why="Insiders are buying while Reddit is quiet or cooling."))
+    if s.get("buzz") is not None and s["buzz"] >= 70 and (
+            (ins and not n_buy and len(ins.get("sellers", [])) >= 2) or
+            (ana and ana.get("buys_3m_ago") is not None and ana["strong_buy"] + ana["buy"] < ana["buys_3m_ago"])):
+        out.append(dict(kind="bear", label="Hype warning",
+                        why="Reddit buzz is surging while insiders sell or analysts pull back."))
+    if n_buy and s.get("news") is not None and s["news"] <= 40:
+        out.append(dict(kind="bull", label="Bad news, insiders buying",
+                        why="Headlines are negative, but insiders are buying with their own money."))
+    if ana and ana.get("buys_3m_ago") is not None:
+        d = ana["strong_buy"] + ana["buy"] - ana["buys_3m_ago"]
+        if d >= 3:
+            out.append(dict(kind="bull", label="Analysts upgrading", why=f"{d} more buy ratings than 3 months ago."))
+        elif d <= -3:
+            out.append(dict(kind="bear", label="Analysts cutting", why=f"{-d} fewer buy ratings than 3 months ago."))
+    if len(comps) >= 3:
+        if min(comps) >= 65:
+            out.append(dict(kind="bull", label="All signals bullish", why="Every bar with data points the same way."))
+        elif max(comps) <= 35:
+            out.append(dict(kind="bear", label="All signals bearish", why="Every bar with data points the same way."))
+        elif max(comps) >= 70 and min(comps) <= 30:
+            out.append(dict(kind="mixed", label="Mixed signals", why="The bars strongly disagree; read the details."))
+    return out
