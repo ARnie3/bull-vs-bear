@@ -1,0 +1,11 @@
+# Tickers always covered, on top of Reddit's most-mentioned. One per line; # starts a comment.
+AAPL
+MSFT
+NVDA
+AMZN
+GOOGL
+META
+TSLA
+AMD
+NFLX
+JPM

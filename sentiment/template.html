@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bull vs Bear · market sentiment at a glance</title>
+<style>
+  :root { --bull:#15803d; --bear:#b91c1c; --ink:#1f2937; --muted:#6b7280; --card:#fff; --bg:#f7f7f5; --line:#e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  header { text-align:center; padding:28px 16px 8px; }
+  h1 { margin:0; font-size: clamp(26px, 5vw, 40px); letter-spacing:-0.02em; }
+  h1 .b { color:var(--bull); } h1 .r { color:var(--bear); }
+  .sub { color:var(--muted); margin:6px 0 0; }
+  main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
+  .search { display:flex; gap:8px; margin:18px auto 8px; max-width:560px; }
+  .search input { flex:1; font-size:17px; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; text-transform:uppercase; }
+  .search input::placeholder { text-transform:none; }
+  .search button, .chip { font-size:15px; padding:11px 14px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; font-weight:600; }
+  .chip { background:#fff; color:var(--ink); }
+  #msg { text-align:center; color:var(--muted); min-height:1.4em; }
+  #focus { margin: 10px 0 26px; }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:14px; }
+  section h2 { font-size:20px; margin: 28px 0 4px; }
+  section .hint { color:var(--muted); margin:0 0 12px; font-size:14px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor:pointer; transition: box-shadow .15s, transform .15s; }
+  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .card.big { cursor:default; max-width:620px; margin:0 auto; }
+  .card.big:hover { transform:none; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .tk { font-weight:800; font-size:22px; }
+  .nm { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mood { font-weight:700; margin:6px 0 8px; }
+  .tug { position:relative; display:flex; height:26px; border-radius:999px; overflow:hidden; }
+  .tug .bull { background:var(--bull); } .tug .bear { background:var(--bear); }
+  .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
+  .tug .l { left:10px; } .tug .rr { right:10px; }
+  .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
+  .mini { display:grid; grid-template-columns: 150px 1fr 40px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
+  .mini .bar { height:10px; background:#fde2e2; border-radius:999px; overflow:hidden; border:1px solid #d1d5db; }
+  .mini .bar i { display:block; height:100%; background:var(--bull); }
+  .mini .na { color:var(--muted); font-style:italic; }
+  .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
+  .why b { color:var(--ink); }
+  .hl a { color:inherit; } .hl.up { color:var(--bull); } .hl.dn { color:var(--bear); }
+  footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
+  @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+  .wobble { animation: fadein .3s ease; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
+  <p class="sub">What the news is saying, what retail investors are talking about, and what company insiders are doing with their own money, in one simple bar. <span id="date"></span></p>
+</header>
+<main>
+  <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
+    <input id="q" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
+    <button type="submit">Check sentiment</button>
+    <button type="button" class="chip" title="Show a random ticker" onclick="spin()">Surprise me</button>
+  </form>
+  <datalist id="tickers"></datalist>
+  <div id="msg"></div>
+  <div id="focus"></div>
+
+  <section><h2>Most discussed today</h2><p class="hint">Biggest rise in Reddit mentions vs yesterday.</p><div class="grid" id="hot"></div></section>
+  <section><h2>Insider buying</h2><p class="hint">Execs and directors who bought their own stock on the open market in the last 90 days.</p><div class="grid" id="insider"></div></section>
+  <section><h2>Most bullish</h2><p class="hint">Highest overall reading today.</p><div class="grid" id="bulls"></div></section>
+  <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
+</main>
+<footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
+Data: headlines via Yahoo Finance · Reddit mentions via ApeWisdom · insider trades from SEC Form 4 filings.</footer>
+
+<script>
+const DATA = /*DATA*/null;
+const rows = (DATA && DATA.rows) || [];
+const by = Object.fromEntries(rows.map(r => [r.ticker, r]));
+const $ = id => document.getElementById(id);
+const money = v => v >= 1e9 ? `$${(v/1e9).toFixed(1)}B` : v >= 1e6 ? `$${(v/1e6).toFixed(1)}M` : v >= 1e3 ? `$${(v/1e3).toFixed(0)}K` : `$${Math.round(v)}`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function mood(p) {
+  if (p == null) return "Not enough data";
+  if (p >= 80) return "Strongly bullish";
+  if (p >= 65) return "Bullish";
+  if (p >= 55) return "Leaning bullish";
+  if (p >= 45) return "Neutral";
+  if (p >= 35) return "Leaning bearish";
+  if (p >= 20) return "Bearish";
+  return "Strongly bearish";
+}
+
+function tug(p) {
+  const v = p ?? 50;
+  return `<div class="tug"><div class="bull" style="width:${v}%"></div><div class="bear" style="width:${100-v}%"></div>
+    <div class="knot" style="left:calc(${v}% - 2px)"></div>
+    <span class="l">Bull ${v}%</span><span class="rr">${100-v}% Bear</span></div>`;
+}
+
+function minis(r) {
+  return Object.entries(DATA.components).map(([k, label]) => {
+    const p = r.scores[k];
+    return `<div class="mini"><div>${label}</div>` + (p == null
+      ? `<div class="na">no signal</div><div></div>`
+      : `<div class="bar"><i style="width:${p}%"></i></div><div>${p}%</div>`) + `</div>`;
+  }).join("");
+}
+
+function why(r) {
+  const out = [];
+  const b = r.buzz;
+  if (b) {
+    const d = b.mentions - b.mentions_24h_ago;
+    out.push(`<b>Reddit:</b> ${b.mentions} mentions today (${d >= 0 ? "+" : ""}${d} vs yesterday), rank #${b.rank}.`);
+  }
+  const n = r.news;
+  if (n) {
+    out.push(`<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
+    const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
+    if (h.length) out.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
+  }
+  const i = r.insiders;
+  if (i) {
+    if (i.n_buyers) out.push(`<b>Insiders buying:</b> ${i.buyers.map(x => `${esc(x.owner)}${x.title ? " (" + esc(x.title) + ")" : ""} ${money(x.value)}`).join(", ")}${i.n_buyers > i.buyers.length ? "…" : ""}.`);
+    if (i.n_sellers) out.push(`<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total (selling is often routine).`);
+    if (!i.n_buyers && !i.n_sellers) out.push(`<b>Insiders:</b> no open-market trades in the last 90 days.`);
+  }
+  return out.join("<br>");
+}
+
+function card(r, big) {
+  return `<div class="card${big ? " big" : ""}" ${big ? "" : `onclick="show('${r.ticker}')"`}>
+    <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
+    <div class="mood">${mood(r.scores.overall)}</div>${tug(r.scores.overall)}
+    ${big ? minis(r) + `<div class="why">${why(r)}</div>` : ""}</div>`;
+}
+
+function show(q) {
+  const t = String(q).trim().toUpperCase().replace(/^\$/, "");
+  const r = by[t];
+  if (!r) { $("msg").textContent = t ? `No data for ${t} today. We cover the most-discussed stocks plus a core list; try another ticker.` : ""; $("focus").innerHTML = ""; return; }
+  $("msg").textContent = "";
+  $("q").value = t;
+  $("focus").innerHTML = card(r, true);
+  $("focus").firstElementChild.classList.add("wobble");
+  history.replaceState(null, "", "#" + t);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function spin() {
+  const pool = rows.filter(r => r.scores.overall != null);
+  let n = 0;
+  const go = setInterval(() => {
+    const r = pool[Math.floor(Math.random() * pool.length)];
+    $("q").value = r.ticker;
+    if (++n > 12) { clearInterval(go); show(r.ticker); }
+  }, 70);
+}
+
+function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
+
+if (!rows.length) {
+  $("msg").textContent = "No data yet. Run the nightly build.";
+} else {
+  $("date").textContent = `Updated ${DATA.date}.`;
+  $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
+  const scored = rows.filter(r => r.scores.overall != null);
+  fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
+    .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
+  fill("insider", rows.filter(r => r.insiders && r.insiders.n_buyers)
+    .sort((a, b) => b.insiders.buy_value - a.insiders.buy_value).slice(0, 6));
+  fill("bulls", [...scored].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6));
+  fill("bears", [...scored].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6));
+  if (location.hash.length > 1) show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

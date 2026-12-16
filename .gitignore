@@ -1,0 +1,16 @@
+.venv/
+__pycache__/
+*.pyc
+# 2 GB Stooq price files + downloaded symbol list (the nightly job fetches its own)
+data/
+# API cache (restored by the nightly job)
+cache/
+# local outputs from the old scanner
+report/
+results/
+results_run.log
+# built site (the nightly job builds and publishes it)
+site/
+
+# GitHub CLI settings for this app session (token itself lives in Windows Credential Manager)
+.gh/

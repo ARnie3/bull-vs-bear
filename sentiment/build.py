@@ -1,0 +1,91 @@
+"""Nightly build: collect signals, score them, write a static site.
+
+  .venv\\Scripts\\python -m sentiment.build              # top 300 Reddit tickers + tickers.txt
+  .venv\\Scripts\\python -m sentiment.build --top 50     # quicker run
+
+Output: site/index.html (open it directly, or host the folder for free on GitHub/Cloudflare Pages)
+and history/<date>.json (a daily snapshot, for checking later whether the bars meant anything).
+"""
+import argparse, datetime as dt, json, os, sys
+import pandas as pd
+from . import apewisdom, sec_insiders, news
+from .score import score, COMPONENTS
+from .common import ROOT
+
+FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
+WATCH_FILE = os.path.join(ROOT, "sentiment", "tickers.txt")
+# Reddit words that collide with real tickers; ApeWisdom counts them as mentions
+NOT_TICKERS = {"CSV", "FCF", "DD", "CEO", "CFO", "EPS", "ATH", "IPO", "USA", "AI", "EV", "IT", "ONE", "ALL",
+               "NOW", "OPEN", "BIG", "GO", "ARE", "FOR", "ON", "OR", "SO", "AT", "BE", "CAN", "NEW", "LOVE",
+               "RUN", "PLAY", "REAL", "TRUE", "TV", "PM", "AM", "UK", "EU", "IRS", "SEC", "FED", "GDP", "CPI",
+               "YOLO", "MOON", "HOLD", "BUY", "SELL", "PUT", "CALL", "RH", "OP", "IMO", "LOL", "API", "ROI"}
+
+
+def funds():
+    """ETFs/ETNs from Nasdaq's symbol directory: no insiders, and not what users are asking about."""
+    if not os.path.exists(FUNDS_FILE):
+        return set()
+    d = pd.read_csv(FUNDS_FILE, sep="|", dtype=str, keep_default_na=False).iloc[:-1]
+    return set(d.loc[d["ETF"] == "Y", "Symbol"].str.replace(".", "-", regex=False).str.upper())
+
+
+def watchlist():
+    if not os.path.exists(WATCH_FILE):
+        return []
+    with open(WATCH_FILE, encoding="utf-8") as f:
+        return [l.split("#")[0].strip().upper() for l in f if l.split("#")[0].strip()]
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--top", type=int, default=300, help="how many of Reddit's most-mentioned tickers to cover")
+    ap.add_argument("--days", type=int, default=90, help="insider-trade lookback")
+    a = ap.parse_args()
+    log = lambda m: print(m, file=sys.stderr, flush=True)
+
+    log("reddit buzz (ApeWisdom)...")
+    buzz = apewisdom.fetch()
+    skip = funds()
+    ranked = [t for t, _ in sorted(buzz.items(), key=lambda kv: kv[1]["rank"]) if t not in skip and t not in NOT_TICKERS]
+    universe = list(dict.fromkeys(ranked[:a.top] + watchlist()))
+    log(f"universe: {len(universe)} tickers")
+
+    if "@" in os.environ.get("SEC_USER_AGENT", ""):
+        log("insider trades (SEC Form 4)... first run is slow, later runs use the cache")
+        ins = sec_insiders.fetch(universe, days=a.days, log=log)
+    else:
+        log("SEC_USER_AGENT not set: skipping insider trades (see sentiment/common.py)")
+        ins = {}
+
+    log("news headlines (Yahoo Finance RSS)...")
+    nws = news.fetch(universe, log=log)
+
+    today = dt.date.today().isoformat()
+    rows = []
+    for t in universe:
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t))
+        if all(v is None for v in raw.values()):
+            continue
+        s = score(raw)
+        name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
+        rows.append(dict(ticker=t, name=name, scores=s, buzz=raw["buzz"], news=raw["news"],
+                         insiders=raw["insiders"] and dict(
+                             buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
+                             buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],
+                             n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]))))
+    data = dict(date=today, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
+
+    os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)
+    with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    site = os.path.join(ROOT, "site")
+    os.makedirs(site, exist_ok=True)
+    with open(os.path.join(ROOT, "sentiment", "template.html"), encoding="utf-8") as f:
+        page = f.read().replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/"))
+    with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
+        f.write(page)
+    log(f"wrote site/index.html with {len(rows)} tickers")
+
+
+if __name__ == "__main__":
+    main()

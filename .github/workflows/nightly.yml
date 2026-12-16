@@ -1,0 +1,71 @@
+# Rebuilds the Bull vs Bear site every weekday evening after the US close and publishes it to GitHub Pages.
+# One-time setup in the GitHub repo:
+#   Settings > Pages > Source: "GitHub Actions"
+#   Settings > Secrets and variables > Actions > New secret: SEC_USER_AGENT = "SentimentBar your@email"
+#     (optional; without it the insider bar is skipped)
+name: nightly-build
+
+on:
+  schedule:
+    - cron: "30 22 * * 1-5"   # 22:30 UTC = 5:30pm New York (winter), after the close
+  workflow_dispatch:           # "Run workflow" button for a manual rebuild
+
+permissions:
+  contents: write              # commit the daily snapshot in history/
+  pages: write
+  id-token: write
+
+concurrency:
+  group: nightly-build
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - run: pip install -r requirements.txt
+
+      - name: Restore API cache (SEC filings never change, so this saves most requests)
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: api-cache-${{ github.run_id }}
+          restore-keys: api-cache-
+
+      - name: Fetch Nasdaq symbol directory (used to drop ETFs)
+        run: |
+          mkdir -p data/symbols
+          curl -sSf -o data/symbols/nasdaqtraded.txt https://www.nasdaqtrader.com/dynamic/symdir/nasdaqtraded.txt
+
+      - name: Build site
+        env:
+          SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
+        run: python -m sentiment.build --top 300
+
+      - name: Save daily snapshot
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add history
+          git diff --cached --quiet || (git commit -m "Daily snapshot $(date -u +%F)" && git push)
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
