@@ -79,13 +79,20 @@ def reddit_pct(r):
     return buzz_pct(r.get("buzz"))
 
 
+def social_pct(x):
+    """Social media: Reddit (WallStreetBets tone, or rising/fading chatter) and Bluesky posts, averaged."""
+    if not x:
+        return None
+    vals = [v for v in (reddit_pct(x.get("reddit")), bluesky_pct(x.get("bluesky"))) if v is not None]
+    return round(sum(vals) / len(vals)) if vals else None
+
+
 COMPONENTS = {
     "news": ("News", news_pct),
     "analysts": ("Analysts", analyst_pct),
     "insiders": ("Insiders", insider_pct),
     "stakes": ("Big investors", stakes_pct),
-    "reddit": ("Reddit", reddit_pct),
-    "bluesky": ("Bluesky", bluesky_pct),
+    "social": ("Social media", social_pct),
     "short": ("Short sellers", short_pct),
 }
 
@@ -107,13 +114,13 @@ def flags(raw, s):
     ins, buzz, ana = raw.get("insiders") or {}, raw.get("buzz"), raw.get("analysts")
     n_buy = len(ins.get("buyers", []))
     # for agreement checks, insider selling alone doesn't count (most of it is routine/planned)
-    # short volume and Bluesky are left out too: both are noisy (short has its own flag)
+    # short volume is left out too: it's noisy and has its own flag (squeeze watch)
     loud = bool(buzz) and buzz["mentions"] >= 20  # buzz flags need real chatter, not 9 mentions up from 1
-    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k not in ("short", "bluesky")
+    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k != "short"
              and not (k == "insiders" and not n_buy)]
 
     if n_buy and (s.get("attention") is None or s["attention"] < 50):
-        out.append(dict(kind="bull", label="Quiet accumulation",
+        out.append(dict(kind="bull", label="Insiders buying quietly",
                         why="Insiders are buying while Reddit is quiet or cooling."))
     if loud and s["attention"] >= 70 and (
             (ins and not n_buy and len(ins.get("sellers", [])) >= 2) or
@@ -126,28 +133,16 @@ def flags(raw, s):
     st = raw.get("stakes")
     if st and st["new_13d"]:
         who = next((f["investor"] for f in st["filings"] if f["kind"] == "13D" and not f["amendment"]), "An investor")
-        out.append(dict(kind="bull", label="Activist stake", why=f"{who} took a 5%+ stake and may push for changes."))
-    elif st and not (st["new_13g"] or st["up"]) and (
-            st["exits"] >= 2 or any(f["kind"] == "13D" and f["pct"] < 5 for f in st["filings"])):
-        out.append(dict(kind="bear", label="Big holders exiting",
-                        why="An activist, or two or more 5%+ holders, cut below 5% recently."))
+        out.append(dict(kind="bull", label="Big investor moving in", why=f"{who} took a 5%+ stake and may push for changes."))
     sh = raw.get("short")
     if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["attention"] >= 65:
         out.append(dict(kind="mixed", label="Squeeze watch",
                         why=f"Shorting is up to {sh['recent_pct']:.0f}% of volume while Reddit buzz is rising."))
-    if ana and ana.get("buys_3m_ago") is not None:
-        d = ana["strong_buy"] + ana["buy"] - ana["buys_3m_ago"]
-        if d >= 3:
-            out.append(dict(kind="bull", label="Analysts upgrading", why=f"{d} more buy ratings than 3 months ago."))
-        elif d <= -3:
-            out.append(dict(kind="bear", label="Analysts cutting", why=f"{-d} fewer buy ratings than 3 months ago."))
     if len(comps) >= 3:
         if min(comps) >= 65:
-            out.append(dict(kind="bull", label="All signals bullish", why="Every bar with data points the same way."))
+            out.append(dict(kind="bull", label="Everything bullish", why="Every source with data leans bullish."))
         elif max(comps) <= 35:
-            out.append(dict(kind="bear", label="All signals bearish", why="Every bar with data points the same way."))
-        elif max(comps) >= 70 and min(comps) <= 30:
-            out.append(dict(kind="mixed", label="Mixed signals", why="Some bars are strongly bullish and others strongly bearish."))
+            out.append(dict(kind="bear", label="Everything bearish", why="Every source with data leans bearish."))
     return out
 
 

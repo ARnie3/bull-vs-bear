@@ -51,6 +51,39 @@ def previous(today, days=7):
     return day, {r["ticker"]: r["scores"].get("overall") for r in snap.get("rows", [])}
 
 
+def _link(x):
+    x = _pick(x, "title", "link", "score")
+    if x and x.get("link"):
+        x["link"] = re.sub(r"[?&]\.?tsrc=rss$", "", x["link"])
+    return x
+
+
+def _pick(d, *keys):
+    return {k: d[k] for k in keys if k in d} if d else None
+
+
+def slim(r):
+    """What the page actually shows; the full record stays in history/<date>.json."""
+    n, bs, st, i = r["news"], r["bluesky"], r["stakes"], r["insiders"]
+    return dict(
+        ticker=r["ticker"], name=r["name"], scores={k: v for k, v in r["scores"].items() if k != "attention"},
+        change=r["change"], flags=r["flags"], reddit=r["reddit"],
+        buzz=_pick(r["buzz"], "mentions", "mentions_24h_ago", "rank"),
+        news=n and dict(n=n["n"], pos=n["pos"], neg=n["neg"],
+                        top_pos=[_link(x) for x in n.get("top_pos", [])[:1]],
+                        top_neg=[_link(x) for x in n.get("top_neg", [])[:1]]),
+        bluesky=bs and dict(n=bs["n"], authors=bs["authors"], pos=bs["pos"], neg=bs["neg"],
+                            top_pos=[dict(x, text=x["text"][:140]) for x in bs["top_pos"][:1]],
+                            top_neg=[dict(x, text=x["text"][:140]) for x in bs["top_neg"][:1]]),
+        analysts=_pick(r["analysts"], "strong_buy", "buy", "hold", "sell", "strong_sell", "buys_3m_ago"),
+        short=_pick(r["short"], "recent_pct", "base_pct", "change_pp"),
+        stakes=st and st["filings"] and dict(filings=[_pick(f, "investor", "kind", "amendment", "pct", "change", "date")
+                                                      for f in st["filings"][:4]]),
+        insiders=i and dict(buyers=[_pick(b, "owner", "title", "value") for b in i["buyers"][:3]],
+                            n_buyers=i["n_buyers"], n_sellers=i["n_sellers"], sell_value=i["sell_value"],
+                            n_planned=i["n_planned"], planned_value=i["planned_value"], buy_value=i["buy_value"]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=300, help="how many of Reddit's most-mentioned tickers to cover")
@@ -97,7 +130,7 @@ def main():
     prev_day, prev = previous(today)
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), reddit=dict(opinion=rdt.get(t), buzz=buzz.get(t)), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), social=dict(reddit=dict(opinion=rdt.get(t), buzz=buzz.get(t)), bluesky=sky.get(t)), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
@@ -120,7 +153,8 @@ def main():
     site = os.path.join(ROOT, "site")
     os.makedirs(site, exist_ok=True)
     with open(os.path.join(ROOT, "sentiment", "template.html"), encoding="utf-8") as f:
-        page = f.read().replace("/*DATA*/null", json.dumps(data).replace("</", "<\\/"))
+        page = f.read().replace("/*DATA*/null", json.dumps(dict(data, rows=[slim(r) for r in rows]),
+                                                            separators=(",", ":")).replace("</", "<\\/"))
     with open(os.path.join(site, "index.html"), "w", encoding="utf-8") as f:
         f.write(page)
     log(f"wrote site/index.html with {len(rows)} tickers")

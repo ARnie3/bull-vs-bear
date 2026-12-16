@@ -14,10 +14,11 @@
   .sub { color:var(--muted); margin:6px 0 0; }
   main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
   .search { display:flex; gap:8px; margin:18px auto 8px; max-width:560px; }
-  .search input { flex:1; font-size:17px; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; text-transform:uppercase; }
+  .search input { flex:1; min-width:0; font-size:17px; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; text-transform:uppercase; }
   .search input::placeholder { text-transform:none; }
   .search button, .chip { font-size:15px; padding:11px 14px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; font-weight:600; transition: transform 160ms var(--ease-out); }
   .search button:active, .chip:active { transform: scale(0.97); }
+  .search button { white-space:nowrap; }
   .chip { background:#fff; color:var(--ink); }
   #msg { text-align:center; color:var(--muted); min-height:1.4em; }
   #focus { margin: 10px 0 26px; }
@@ -66,7 +67,14 @@
   .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
   .chg { font-size:13px; font-weight:600; margin-left:6px; }
   .chg.up { color:var(--bull); } .chg.dn { color:var(--bear); } .chg.flat { color:var(--muted); }
-  .flagwhy { font-size:13px; color:#374151; margin-top:8px; }
+  .top .tk { display:flex; align-items:center; gap:4px; }
+  .star { background:none; border:0; font-size:20px; line-height:1; color:#9ca3af; cursor:pointer; padding:4px 6px; margin:-4px 0; min-width:32px; min-height:32px; font-family:inherit; }
+  .star[aria-pressed="true"] { color:#d97706; }
+  .actions { display:flex; gap:8px; margin-top:10px; }
+  .actions button { font-size:13px; font-weight:600; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; }
+  .tabs { display:flex; gap:6px; margin:0 0 12px; }
+  .tabs button { font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; }
+  .tabs button[aria-selected="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
   .hl a { color:inherit; } .hl.up { color:var(--bull); } .hl.dn { color:var(--bear); }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
@@ -86,24 +94,26 @@
 <body>
 <header>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
-  <p class="sub">News headlines, analyst ratings, Reddit and Bluesky chatter, insider trades and big-investor stakes, added up into one bar. <span id="date"></span></p>
+  <p class="sub">Is the crowd bullish or bearish? One bar per stock, updated every night. <span id="date"></span></p>
 </header>
 <main>
   <div id="market"></div>
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
     <input id="q" aria-label="Ticker symbol" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
-    <button type="submit">Check sentiment</button>
+    <button type="submit">Go</button>
     <button type="button" class="chip" title="Show a random ticker" onclick="spin()">Surprise me</button>
   </form>
   <datalist id="tickers"></datalist>
   <div id="msg" aria-live="polite"></div>
   <div id="focus"></div>
 
-  <section><h2>Signals worth a look</h2><p class="hint">Where the bars line up, or pull hard against each other.</p><div class="grid" id="flagged"></div></section>
-  <section><h2>Most discussed today</h2><p class="hint">Biggest rise in Reddit mentions vs yesterday.</p><div class="grid" id="hot"></div></section>
-  <section><h2>Insider buying</h2><p class="hint">Execs and directors who bought their own stock on the open market in the last 90 days.</p><div class="grid" id="insider"></div></section>
-  <section><h2>Most bullish</h2><p class="hint">Highest overall reading today.</p><div class="grid" id="bulls"></div></section>
-  <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
+  <section id="sec-mine" hidden><h2>My stocks</h2><p class="hint">Saved on this device. Tap ☆ on any stock to add or remove it.</p><div class="grid" id="mine"></div></section>
+  <section id="sec-moves" hidden><h2>Biggest moves</h2><p class="hint" id="moves-hint"></p><div class="grid" id="moves"></div></section>
+  <section><h2>Worth a look today</h2><p class="hint">Something unusual is going on. Tap a tag to see what.</p><div class="grid" id="flagged"></div></section>
+  <section><h2>Trending on Reddit</h2><p class="hint">Biggest jump in Reddit mentions since yesterday.</p><div class="grid" id="hot"></div></section>
+  <section><h2>Strongest readings</h2>
+    <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-bulls" aria-selected="true" onclick="rankTab('bulls')">Most bullish</button><button type="button" role="tab" id="tab-bears" aria-selected="false" onclick="rankTab('bears')">Most bearish</button></div>
+    <div class="grid" id="ranked" role="tabpanel"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
 Data: S&amp;P 500 and VIX from Cboe · inflation from the US Bureau of Labor Statistics · headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
@@ -118,13 +128,11 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 
 function mood(p) {
   if (p == null) return "Not enough data";
-  if (p >= 80) return "Strongly bullish";
   if (p >= 65) return "Bullish";
   if (p >= 55) return "Leaning bullish";
   if (p >= 45) return "Neutral";
   if (p >= 35) return "Leaning bearish";
-  if (p >= 20) return "Bearish";
-  return "Strongly bearish";
+  return "Bearish";
 }
 
 function tug(p) {
@@ -215,11 +223,44 @@ function explain(ev, chip) {
   if (!open) chip.setAttribute("aria-expanded", "true");
 }
 
+// ---- watchlist, saved in this browser only
+const WKEY = "bvb-watch";
+let watch = [];
+try { watch = JSON.parse(localStorage.getItem(WKEY) || "[]").filter(t => by[t]); } catch (e) {}
+function star(r) {
+  const on = watch.includes(r.ticker);
+  return `<button type="button" class="star" aria-pressed="${on}" aria-label="${on ? "Remove" : "Add"} ${esc(r.ticker)} ${on ? "from" : "to"} my stocks" onclick="toggleWatch(event, '${r.ticker}')">${on ? "★" : "☆"}</button>`;
+}
+function toggleWatch(ev, t) {
+  ev.stopPropagation();
+  watch = watch.includes(t) ? watch.filter(x => x !== t) : [...watch, t];
+  try { localStorage.setItem(WKEY, JSON.stringify(watch)); } catch (e) {}
+  document.querySelectorAll(".star").forEach(b => {
+    const tk = b.closest(".card").dataset.t;
+    if (tk) { const on = watch.includes(tk); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on); }
+  });
+  renderMine();
+}
+function renderMine() {
+  $("sec-mine").hidden = !watch.length;
+  $("mine").innerHTML = watch.map(t => card(by[t])).join("");
+}
+
+async function share(t) {
+  const url = location.href.split("#")[0] + "#" + t, r = by[t];
+  const text = `${t} reads ${mood(r.scores.overall).toLowerCase()} (${r.scores.overall}% bull) on Bull vs Bear`;
+  try {
+    if (navigator.share) await navigator.share({ title: "Bull vs Bear", text, url });
+    else { await navigator.clipboard.writeText(url); $("msg").textContent = "Link copied."; }
+  } catch (e) {}
+}
+
 function card(r, big) {
-  return `<div class="card${big ? " big" : ""}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
-    <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
+  return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
+    <div class="top"><div class="tk">${esc(r.ticker)}${star(r)}</div><div class="nm">${esc(r.name)}</div></div>
     <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
-    ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>` : ""}</div>`;
+    ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>`
+      + `<div class="actions"><button type="button" onclick="share('${r.ticker}')">Share</button></div>` : ""}</div>`;
 }
 
 function show(q) {
@@ -284,15 +325,25 @@ if (!rows.length) {
   $("market").innerHTML = marketPanel();
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
-  const rank = { "Activist stake": 0, "Quiet accumulation": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "All signals bullish": 4, "All signals bearish": 5 };
+  renderMine();
+  const moves = rows.filter(r => r.change != null && Math.abs(r.change) >= 3).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 3);
+  if (moves.length && DATA.prev_date) {
+    $("sec-moves").hidden = false;
+    $("moves-hint").textContent = `Biggest swings in the bar since ${DATA.prev_date}.`;
+    fill("moves", moves);
+  }
+  const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5 };
   fill("flagged", rows.filter(r => (r.flags || []).some(f => f.label in rank))
-    .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 9));
+    .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 6));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
     .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
-  fill("insider", rows.filter(r => r.insiders && r.insiders.n_buyers)
-    .sort((a, b) => b.insiders.buy_value - a.insiders.buy_value).slice(0, 6));
-  fill("bulls", [...scored].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6));
-  fill("bears", [...scored].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6));
+  const ranked = { bulls: [...scored].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
+                   bears: [...scored].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
+  window.rankTab = k => {
+    ["bulls", "bears"].forEach(x => $("tab-" + x).setAttribute("aria-selected", x === k));
+    fill("ranked", ranked[k]);
+  };
+  rankTab("bulls");
   if (location.hash.length > 1) show(location.hash.slice(1));
 }
 </script>
