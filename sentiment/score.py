@@ -68,13 +68,13 @@ def bluesky_pct(b):
 
 
 COMPONENTS = {
-    "news": ("News headlines (7 days)", news_pct),
-    "analysts": ("Analyst ratings", analyst_pct),
-    "insiders": ("Insider trades (90 days)", insider_pct),
-    "stakes": ("Big investor stakes (6 months)", stakes_pct),
-    "buzz": ("Reddit buzz (24h)", buzz_pct),
-    "bluesky": ("Bluesky posts (3 days)", bluesky_pct),
-    "short": ("Short selling (5 days)", short_pct),
+    "news": ("News", news_pct),
+    "analysts": ("Analysts", analyst_pct),
+    "insiders": ("Insiders", insider_pct),
+    "stakes": ("Big investors", stakes_pct),
+    "buzz": ("Reddit", buzz_pct),
+    "bluesky": ("Bluesky", bluesky_pct),
+    "short": ("Short sellers", short_pct),
 }
 
 

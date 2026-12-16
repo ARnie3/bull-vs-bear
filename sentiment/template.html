@@ -36,10 +36,11 @@
   .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
   .tug .l { left:10px; } .tug .rr { right:10px; }
   .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
-  .mini { display:grid; grid-template-columns: 150px 1fr 40px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
-  .mini .bar { height:10px; background:#fde2e2; border-radius:999px; overflow:hidden; border:1px solid #d1d5db; }
-  .mini .bar i { display:block; height:100%; background:var(--bull); }
-  .mini .na { color:var(--muted); font-style:italic; }
+  .mini { display:grid; grid-template-columns: 96px 1fr 128px; gap:8px; align-items:center; font-size:13px; margin-top:7px; }
+  .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
+  .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
+  .mini .pc { font-size:12px; white-space:nowrap; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
+  details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; }
   .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
   .why b { color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
@@ -109,9 +110,9 @@ function tug(p) {
 function minis(r) {
   return Object.entries(DATA.components).map(([k, label]) => {
     const p = r.scores[k];
-    return `<div class="mini"><div>${label}</div>` + (p == null
-      ? `<div class="na">no signal</div><div></div>`
-      : `<div class="bar"><i style="width:${p}%"></i></div><div>${p}%</div>`) + `</div>`;
+    if (p == null) return "";
+    return `<div class="mini"><div>${label}</div><div class="bar"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100-p}%"></div></div>`
+      + `<div class="pc"><span class="gb">${p}% bull</span> · <span class="rb">${100-p}% bear</span></div></div>`;
   }).join("");
 }
 
@@ -177,8 +178,7 @@ function card(r, big) {
   return `<div class="card${big ? " big" : ""}" ${big ? "" : `onclick="show('${r.ticker}')"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}</div><div class="nm">${esc(r.name)}</div></div>
     <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
-    ${big ? ((r.flags || []).length ? `<div class="flagwhy">${r.flags.map(x => `<b>${esc(x.label)}:</b> ${esc(x.why)}`).join("<br>")}</div>` : "")
-          + minis(r) + `<div class="why">${why(r)}</div>` : ""}</div>`;
+    ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>` : ""}</div>`;
 }
 
 function show(q) {
