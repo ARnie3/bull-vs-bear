@@ -59,7 +59,7 @@
 <body>
 <header>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
-  <p class="sub">What the news says, what Wall Street analysts rate it, what retail investors are talking about, what company insiders do with their own money, and which big investors are buying in, in one simple bar. <span id="date"></span></p>
+  <p class="sub">What the news says, what Wall Street analysts rate it, what retail investors are saying on Reddit and Bluesky, what company insiders do with their own money, and which big investors are buying in, in one simple bar. <span id="date"></span></p>
 </header>
 <main>
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
@@ -78,7 +78,7 @@
   <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
-Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
+Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
 
 <script>
 const DATA = /*DATA*/null;
@@ -127,6 +127,12 @@ function why(r) {
     out.push(`<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
     if (h.length) out.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
+  }
+  const bs = r.bluesky;
+  if (bs && bs.n >= 5) {
+    out.push(`<b>Bluesky:</b> ${bs.n} posts from ${bs.authors} people in 3 days, ${bs.pos} positive, ${bs.neg} negative.`);
+    const ex = [...(bs.top_pos || []), ...(bs.top_neg || [])];
+    if (ex.length) out.push(ex.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} “${esc(x.text)}”</span>`).join("<br>"));
   }
   const a = r.analysts;
   if (a) {

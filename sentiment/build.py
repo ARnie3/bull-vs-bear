@@ -8,7 +8,7 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 """
 import argparse, datetime as dt, json, os, re, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra
+from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky
 from .score import score, flags, COMPONENTS
 from .common import ROOT, setting
 
@@ -78,6 +78,9 @@ def main():
     log("news headlines (Yahoo Finance RSS)...")
     nws = news.fetch(universe, log=log)
 
+    log("Bluesky posts...")
+    sky = bluesky.fetch(universe, log=log)
+
     log("short volume (FINRA)...")
     shorts = finra.fetch(universe, log=log)
 
@@ -88,7 +91,7 @@ def main():
     prev_day, prev = previous(today)
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
@@ -96,7 +99,7 @@ def main():
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
-        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"],
+        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],

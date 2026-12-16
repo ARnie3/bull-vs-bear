@@ -59,12 +59,21 @@ def stakes_pct(k):
     return round(max(15, min(85, 50 + 8 * net)))
 
 
+def bluesky_pct(b):
+    """Share of positive vs negative $TICKER posts on Bluesky (3 days). Needs 5+ posts; shrunk hard
+    toward 50% because word-scoring social posts is rough (sarcasm, slang)."""
+    if not b or b["n"] < 5:
+        return None
+    return round(100 * (b["pos"] + 2) / (b["pos"] + b["neg"] + 4))
+
+
 COMPONENTS = {
     "news": ("News headlines (7 days)", news_pct),
     "analysts": ("Analyst ratings", analyst_pct),
     "insiders": ("Insider trades (90 days)", insider_pct),
     "stakes": ("Big investor stakes (6 months)", stakes_pct),
     "buzz": ("Reddit buzz (24h)", buzz_pct),
+    "bluesky": ("Bluesky posts (3 days)", bluesky_pct),
     "short": ("Short selling (5 days)", short_pct),
 }
 
@@ -85,9 +94,9 @@ def flags(raw, s):
     ins, buzz, ana = raw.get("insiders") or {}, raw.get("buzz"), raw.get("analysts")
     n_buy = len(ins.get("buyers", []))
     # for agreement checks, insider selling alone doesn't count (most of it is routine/planned)
-    # short volume is left out too: it's noisy and has its own flag (squeeze watch)
+    # short volume and Bluesky are left out too: both are noisy (short has its own flag)
     loud = bool(buzz) and buzz["mentions"] >= 20  # buzz flags need real chatter, not 9 mentions up from 1
-    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k != "short"
+    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k not in ("short", "bluesky")
              and not (k == "insiders" and not n_buy)]
 
     if n_buy and (s.get("buzz") is None or s["buzz"] < 50):
