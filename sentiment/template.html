@@ -41,7 +41,8 @@
   .mini { display:grid; grid-template-columns: 96px 1fr 128px; gap:8px; align-items:center; font-size:13px; margin-top:7px; }
   .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
-  .mini .pc { font-size:12px; white-space:nowrap; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
+  .mini .pc { font-size:12px; white-space:nowrap; font-variant-numeric: tabular-nums; display:grid; grid-template-columns: 1fr auto 1fr; gap:4px; }
+  .mini .pc .gb { text-align:right; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
   details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; display:inline-block; padding:6px 10px 6px 0; }
   :focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
   .card:focus-visible { outline-offset:3px; }
