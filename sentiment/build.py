@@ -6,9 +6,9 @@
 Output: site/index.html (open it directly, or host the folder for free on GitHub/Cloudflare Pages)
 and history/<date>.json (a daily snapshot, for checking later whether the bars meant anything).
 """
-import argparse, datetime as dt, json, os, sys
+import argparse, datetime as dt, json, os, re, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, news, analysts, finra
+from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra
 from .score import score, flags, COMPONENTS
 from .common import ROOT, setting
 
@@ -68,7 +68,10 @@ def main():
     if "@" in setting("SEC_USER_AGENT"):
         log("insider trades (SEC Form 4)... first run is slow, later runs use the cache")
         ins = sec_insiders.fetch(universe, days=a.days, log=log)
+        log("big investor stakes (SEC 13D/13G)...")
+        stakes = sec_stakes.fetch(universe, log=log)
     else:
+        stakes = {}
         log("SEC_USER_AGENT not set: skipping insider trades (see sentiment/common.py)")
         ins = {}
 
@@ -85,14 +88,15 @@ def main():
     prev_day, prev = previous(today)
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
         p = prev.get(t)
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
-        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"], short=raw["short"],
+        name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
+        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"],
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],

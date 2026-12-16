@@ -47,10 +47,23 @@ def short_pct(f):
     return round(max(25, min(75, 50 - f["change_pp"])))
 
 
+def stakes_pct(k):
+    """Investors crossing 5% (SEC 13D/13G, 6 months): a new activist (13D) counts +3, a new passive
+    5% holder +2, a holder adding +1, trimming -1, dropping below 5% -1 (often just a passive fund
+    rebalancing). Each point moves 8%."""
+    if not k:
+        return None
+    net = 3 * k["new_13d"] + 2 * k["new_13g"] + k["up"] - k["down"] - k["exits"]
+    if not any(k[x] for x in ("new_13d", "new_13g", "up", "down", "exits")):
+        return None
+    return round(max(15, min(85, 50 + 8 * net)))
+
+
 COMPONENTS = {
     "news": ("News headlines (7 days)", news_pct),
     "analysts": ("Analyst ratings", analyst_pct),
     "insiders": ("Insider trades (90 days)", insider_pct),
+    "stakes": ("Big investor stakes (6 months)", stakes_pct),
     "buzz": ("Reddit buzz (24h)", buzz_pct),
     "short": ("Short selling (5 days)", short_pct),
 }
@@ -88,6 +101,14 @@ def flags(raw, s):
     if n_buy and s.get("news") is not None and s["news"] <= 40:
         out.append(dict(kind="bull", label="Bad news, insiders buying",
                         why="Headlines are negative, but insiders are buying with their own money."))
+    st = raw.get("stakes")
+    if st and st["new_13d"]:
+        who = next((f["investor"] for f in st["filings"] if f["kind"] == "13D" and not f["amendment"]), "An investor")
+        out.append(dict(kind="bull", label="Activist stake", why=f"{who} took a 5%+ stake and may push for changes."))
+    elif st and not (st["new_13g"] or st["up"]) and (
+            st["exits"] >= 2 or any(f["kind"] == "13D" and f["pct"] < 5 for f in st["filings"])):
+        out.append(dict(kind="bear", label="Big holders exiting",
+                        why="An activist, or two or more 5%+ holders, cut below 5% recently."))
     sh = raw.get("short")
     if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["buzz"] >= 65:
         out.append(dict(kind="mixed", label="Squeeze watch",
