@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bull vs Bear · market sentiment at a glance</title>
 <style>
-  :root { --bull:#15803d; --bear:#b91c1c; --ink:#1f2937; --muted:#6b7280; --card:#fff; --bg:#f7f7f5; --line:#e5e7eb; }
+  :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; --bull:#15803d; --bear:#b91c1c; --ink:#1f2937; --muted:#6b7280; --card:#fff; --bg:#f7f7f5; --line:#e5e7eb; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
   header { text-align:center; padding:28px 16px 8px; }
@@ -16,7 +16,8 @@
   .search { display:flex; gap:8px; margin:18px auto 8px; max-width:560px; }
   .search input { flex:1; font-size:17px; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; text-transform:uppercase; }
   .search input::placeholder { text-transform:none; }
-  .search button, .chip { font-size:15px; padding:11px 14px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; font-weight:600; }
+  .search button, .chip { font-size:15px; padding:11px 14px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; font-weight:600; transition: transform 160ms var(--ease-out); }
+  .search button:active, .chip:active { transform: scale(0.97); }
   .chip { background:#fff; color:var(--ink); }
   #msg { text-align:center; color:var(--muted); min-height:1.4em; }
   #focus { margin: 10px 0 26px; }
@@ -24,9 +25,8 @@
   section h2 { font-size:20px; margin: 28px 0 4px; }
   section .hint { color:var(--muted); margin:0 0 12px; font-size:14px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor:pointer; transition: box-shadow .15s, transform .15s; }
-  .card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  .card:not(.big):active { transform: scale(0.97); transition-duration: 160ms; }
   .card.big { cursor:default; max-width:620px; margin:0 auto; }
-  .card.big:hover { transform:none; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
   .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
   .tk { font-weight:800; font-size:22px; }
   .nm { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -36,11 +36,16 @@
   .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
   .tug .l { left:10px; } .tug .rr { right:10px; }
   .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
+  .card.big .tug .bull, .card.big .tug .bear { transition: width 350ms var(--ease-out); }
+  .card.big .tug .knot { transition: left 350ms var(--ease-out); }
   .mini { display:grid; grid-template-columns: 96px 1fr 128px; gap:8px; align-items:center; font-size:13px; margin-top:7px; }
   .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
   .mini .pc { font-size:12px; white-space:nowrap; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
   details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; }
+  details.more::details-content { opacity:0; block-size:0; overflow:hidden;
+    transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
+  details.more[open]::details-content { opacity:1; block-size:auto; }
   .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
   .why b { color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
@@ -54,7 +59,17 @@
   .hl a { color:inherit; } .hl.up { color:var(--bull); } .hl.dn { color:var(--bear); }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
-  .wobble { animation: fadein .3s ease; }
+  .wobble { animation: fadein .3s var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) {
+    .card:not(.big):hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .card.big .tug .bull, .card.big .tug .bear, .card.big .tug .knot { transition: none; }
+    .card.big .tug { animation: fadein 150ms ease-out; }
+    .search button:active, .chip:active, .card:not(.big):active { transform: none; }
+    details.more::details-content { transition: opacity 200ms, content-visibility 200ms allow-discrete; block-size:auto; }
+    .card:not(.big):hover { transform: none; }
+  }
 </style>
 </head>
 <body>
@@ -193,7 +208,14 @@ function show(q) {
   $("msg").textContent = "";
   $("q").value = t;
   $("focus").innerHTML = card(r, true);
-  $("focus").firstElementChild.classList.add("wobble");
+  const big = $("focus").firstElementChild;
+  big.classList.add("wobble");
+  // tug-of-war: draw the big bar even at 50/50, then let it slide to the real split (labels stay put)
+  const v = r.scores.overall ?? 50, g = big.querySelector(".tug .bull"), b = big.querySelector(".tug .bear"), k = big.querySelector(".tug .knot");
+  g.style.width = b.style.width = "50%"; k.style.left = "calc(50% - 2px)";
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    g.style.width = v + "%"; b.style.width = (100 - v) + "%"; k.style.left = `calc(${v}% - 2px)`;
+  }));
   history.replaceState(null, "", "#" + t);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
