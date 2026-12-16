@@ -147,5 +147,5 @@ def flags(raw, s):
         elif max(comps) <= 35:
             out.append(dict(kind="bear", label="All signals bearish", why="Every bar with data points the same way."))
         elif max(comps) >= 70 and min(comps) <= 30:
-            out.append(dict(kind="mixed", label="Mixed signals", why="The bars strongly disagree; read the details."))
+            out.append(dict(kind="mixed", label="Mixed signals", why="Some bars are strongly bullish and others strongly bearish."))
     return out
