@@ -1,7 +1,10 @@
 # Current focus: Bull vs Bear sentiment app (`sentiment/`)
 Free static site with one bullish/bearish bar per ticker, blending news headline tone (Yahoo Finance
-RSS scored with VADER + finance word list), Reddit buzz (ApeWisdom API) and insider open-market
-trades (SEC Form 4). GDELT news API returned 429 from this machine on 2026-12-16; retry from the hosted job. Tone: friendly and clear for ordinary investors, not meme-y.
+RSS scored with VADER + finance word list), analyst ratings (Finnhub, key in FINNHUB_API_KEY), Reddit
+buzz (ApeWisdom API), FINRA daily short-sale volume, and insider open-market trades (SEC Form 4;
+sales under pre-set 10b5-1 plans shown but not counted). Flags in `score.flags()` call out agreement/divergence.
+Live: https://arnie3.github.io/bull-vs-bear/ (repo ARnie3/bull-vs-bear, nightly GitHub Actions 22:30 UTC weekdays;
+secrets SEC_USER_AGENT, FINNHUB_API_KEY). Local keys go in git-ignored `.env`. gh CLI here needs GH_CONFIG_DIR=.gh GDELT news API returned 429 from this machine on 2026-12-16; retry from the hosted job. Tone: friendly and clear for ordinary investors, not meme-y.
 Keep it light on analysis: rough, explainable rules in `sentiment/score.py`.
 ```
 .venv\Scripts\python -m sentiment.build [--top 300]   # writes site/index.html + history/<date>.json
