@@ -51,7 +51,7 @@
 <body>
 <header>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
-  <p class="sub">What the news is saying, what retail investors are talking about, and what company insiders are doing with their own money, in one simple bar. <span id="date"></span></p>
+  <p class="sub">What the news says, what Wall Street analysts rate it, what retail investors are talking about, and what company insiders do with their own money, in one simple bar. <span id="date"></span></p>
 </header>
 <main>
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
@@ -69,7 +69,7 @@
   <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
-Data: headlines via Yahoo Finance · Reddit mentions via ApeWisdom · insider trades from SEC Form 4 filings.</footer>
+Data: headlines via Yahoo Finance · analyst ratings via Finnhub · Reddit mentions via ApeWisdom · insider trades from SEC Form 4 filings.</footer>
 
 <script>
 const DATA = /*DATA*/null;
@@ -118,6 +118,13 @@ function why(r) {
     out.push(`<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
     if (h.length) out.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
+  }
+  const a = r.analysts;
+  if (a) {
+    const buys = a.strong_buy + a.buy, sells = a.sell + a.strong_sell;
+    let trend = "";
+    if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` (${buys > a.buys_3m_ago ? "+" : ""}${buys - a.buys_3m_ago} buy ratings vs 3 months ago)`;
+    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}.`);
   }
   const i = r.insiders;
   if (i) {

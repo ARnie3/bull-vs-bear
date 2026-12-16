@@ -8,9 +8,9 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 """
 import argparse, datetime as dt, json, os, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, news
+from . import apewisdom, sec_insiders, news, analysts
 from .score import score, COMPONENTS
-from .common import ROOT
+from .common import ROOT, setting
 
 FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
 WATCH_FILE = os.path.join(ROOT, "sentiment", "tickers.txt")
@@ -50,7 +50,7 @@ def main():
     universe = list(dict.fromkeys(ranked[:a.top] + watchlist()))
     log(f"universe: {len(universe)} tickers")
 
-    if "@" in os.environ.get("SEC_USER_AGENT", ""):
+    if "@" in setting("SEC_USER_AGENT"):
         log("insider trades (SEC Form 4)... first run is slow, later runs use the cache")
         ins = sec_insiders.fetch(universe, days=a.days, log=log)
     else:
@@ -60,15 +60,18 @@ def main():
     log("news headlines (Yahoo Finance RSS)...")
     nws = news.fetch(universe, log=log)
 
+    log("analyst ratings (Finnhub)...")
+    ana = analysts.fetch(universe, log=log)
+
     today = dt.date.today().isoformat()
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), news=nws.get(t), analysts=ana.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
-        rows.append(dict(ticker=t, name=name, scores=s, buzz=raw["buzz"], news=raw["news"],
+        rows.append(dict(ticker=t, name=name, scores=s, buzz=raw["buzz"], news=raw["news"], analysts=raw["analysts"],
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],

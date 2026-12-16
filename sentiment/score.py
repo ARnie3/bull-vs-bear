@@ -29,8 +29,18 @@ def news_pct(n):
     return round(100 * (n["pos"] + 1) / (n["pos"] + n["neg"] + 2))
 
 
+def analyst_pct(a):
+    """Wall Street's average stance: strong buy counts 100, buy 80, hold 50, sell 20, strong sell 0.
+    (Analysts lean positive in general, so 70% is roughly 'normal'.)"""
+    if not a:
+        return None
+    pts = 100 * a["strong_buy"] + 80 * a["buy"] + 50 * a["hold"] + 20 * a["sell"]
+    return round(pts / a["total"])
+
+
 COMPONENTS = {
     "news": ("News headlines (7 days)", news_pct),
+    "analysts": ("Analyst ratings", analyst_pct),
     "insiders": ("Insider trades (90 days)", insider_pct),
     "buzz": ("Reddit buzz (24h)", buzz_pct),
 }

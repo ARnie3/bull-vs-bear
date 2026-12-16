@@ -14,3 +14,6 @@ site/
 
 # GitHub CLI settings for this app session (token itself lives in Windows Credential Manager)
 .gh/
+
+# local API keys (FINNHUB_API_KEY=...)
+.env

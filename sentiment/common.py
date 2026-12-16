@@ -6,11 +6,23 @@ CACHE = os.path.join(ROOT, "cache")
 _last = {}
 
 
+def setting(name):
+    """Read a setting from the environment, else from a NAME=value line in the git-ignored .env file."""
+    v = os.environ.get(name, "").strip()
+    env = os.path.join(ROOT, ".env")
+    if not v and os.path.exists(env):
+        with open(env, encoding="utf-8") as f:
+            for line in f:
+                if line.strip().startswith(name + "="):
+                    v = line.split("=", 1)[1].strip().strip('"').strip("'")
+    return v
+
+
 def sec_user_agent():
     """SEC requires 'AppName contact@email' on every request. Set it once yourself:
     PowerShell:  [Environment]::SetEnvironmentVariable("SEC_USER_AGENT", "SentimentBar you@example.com", "User")
     (then restart the terminal/app so it's picked up)."""
-    ua = os.environ.get("SEC_USER_AGENT", "").strip()
+    ua = setting("SEC_USER_AGENT")
     if "@" not in ua:
         raise SystemExit("SEC_USER_AGENT is not set (needs 'AppName email'). See sentiment/common.py.")
     return ua
