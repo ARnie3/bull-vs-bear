@@ -8,8 +8,8 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 """
 import argparse, datetime as dt, json, os, re, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit
-from .score import score, flags, COMPONENTS
+from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market
+from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
 from .common import ROOT, setting
 
 FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
@@ -78,6 +78,9 @@ def main():
     log("news headlines (Yahoo Finance RSS)...")
     nws = news.fetch(universe, log=log)
 
+    log("market mood (Cboe, BLS, market headlines)...")
+    mkt = market.fetch(log=log)
+
     log("WallStreetBets opinion (Tradestie)...")
     rdt = reddit.fetch(log=log)
 
@@ -109,7 +112,7 @@ def main():
                              n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]),
                              n_planned=len(raw["insiders"].get("planned_sellers", [])),
                              planned_value=raw["insiders"].get("planned_value", 0))))
-    data = dict(date=today, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
+    data = dict(market=dict(mkt, mood=market_mood(mkt), part_names=MARKET_PARTS), date=today, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
 
     os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)
     with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:

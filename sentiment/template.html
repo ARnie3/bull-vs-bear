@@ -21,6 +21,11 @@
   .chip { background:#fff; color:var(--ink); }
   #msg { text-align:center; color:var(--muted); min-height:1.4em; }
   #focus { margin: 10px 0 26px; }
+  .market { max-width:620px; margin:14px auto 4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .market .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+  .market .ttl { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .market .lvl { font-size:22px; font-weight:800; margin:2px 0 8px; }
+  .market .note { font-size:14px; margin:8px 0 2px; color:#374151; }
   .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:14px; }
   section h2 { font-size:20px; margin: 28px 0 4px; }
   section .hint { color:var(--muted); margin:0 0 12px; font-size:14px; }
@@ -84,6 +89,7 @@
   <p class="sub">News headlines, analyst ratings, Reddit and Bluesky chatter, insider trades and big-investor stakes, added up into one bar. <span id="date"></span></p>
 </header>
 <main>
+  <div id="market"></div>
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
     <input id="q" aria-label="Ticker symbol" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
     <button type="submit">Check sentiment</button>
@@ -100,7 +106,7 @@
   <section><h2>Most bearish</h2><p class="hint">Lowest overall reading today.</p><div class="grid" id="bears"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
-Data: headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
+Data: S&amp;P 500 and VIX from Cboe · inflation from the US Bureau of Labor Statistics · headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades and 5%+ stakes from SEC filings (Form 4, 13D/13G).</footer>
 
 <script>
 const DATA = /*DATA*/null;
@@ -245,12 +251,37 @@ function spin() {
   }, 70);
 }
 
+function marketPanel() {
+  const m = DATA.market, mood = m && m.mood;
+  if (!mood || mood.overall == null) return "";
+  const rows = Object.entries(m.part_names).map(([k, label]) => {
+    const p = mood.parts[k];
+    if (p == null) return "";
+    return `<div class="mini"><div>${label}</div><div class="bar"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100-p}%"></div></div>`
+      + `<div class="pc"><span class="gb">${p}% bull</span> · <span class="rb">${100-p}% bear</span></div></div>`;
+  }).join("");
+  const f = [];
+  if (m.spx) f.push(`<b>S&amp;P 500:</b> ${m.spx.close.toLocaleString("en-US")} (${m.spx.month_pct >= 0 ? "+" : ""}${m.spx.month_pct}% in a month), ${m.spx.close >= m.spx.sma200 ? "above" : "below"} its 200-day average of ${Math.round(m.spx.sma200).toLocaleString("en-US")}.`);
+  if (m.vix) f.push(`<b>VIX fear gauge:</b> ${m.vix.close} (typical over the past year: ${m.vix.year_median}).`);
+  if (m.inflation) f.push(`<b>Inflation:</b> ${m.inflation.yoy}% a year (${m.inflation.month}).`);
+  const n = m.news;
+  if (n) {
+    f.push(`<b>Market headlines:</b> ${n.pos} positive, ${n.neg} negative in 3 days.`);
+    const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
+    if (h.length) f.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>`).join("<br>"));
+  }
+  return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div><div class="nm">${m.spx ? "as of " + esc(m.spx.date) : ""}</div></div>
+    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows}
+    <details class="more"><summary>Details</summary><div class="why">${f.join("<br>")}</div></details></div>`;
+}
+
 function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
 
 if (!rows.length) {
   $("msg").textContent = "No data yet. Run the nightly build.";
 } else {
   $("date").textContent = `Updated ${DATA.date}.`;
+  $("market").innerHTML = marketPanel();
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
   const rank = { "Activist stake": 0, "Quiet accumulation": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "All signals bullish": 4, "All signals bearish": 5 };

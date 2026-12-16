@@ -149,3 +149,38 @@ def flags(raw, s):
         elif max(comps) >= 70 and min(comps) <= 30:
             out.append(dict(kind="mixed", label="Mixed signals", why="Some bars are strongly bullish and others strongly bearish."))
     return out
+
+
+# ---------------------------------------------------------------- market mood
+# The backdrop. Rough rules: a falling market, high fear, sticky inflation or gloomy market news
+# all make single-stock news/hype trades riskier.
+def market_mood(m):
+    parts = {}
+    s = m.get("spx")
+    if s:  # +10% above the 200-day average ~80, 10% below ~20; under the 50-day costs another 10
+        p = 50 + 300 * (s["close"] / s["sma200"] - 1) + (5 if s["close"] >= s["sma50"] else -10)
+        parts["trend"] = round(max(15, min(85, p)))
+    v = m.get("vix")
+    if v:  # VIX 19 (about its long-run norm) = 50; each point higher costs 2.5
+        parts["fear"] = round(max(15, min(85, 50 - 2.5 * (v["close"] - 19))))
+    i = m.get("inflation")
+    if i:  # 2.5% = 50; each point above costs 15
+        parts["inflation"] = round(max(15, min(85, 50 - 15 * (i["yoy"] - 2.5))))
+    if m.get("news"):
+        parts["news"] = news_pct(m["news"])
+    vals = [x for x in parts.values() if x is not None]
+    overall = round(sum(vals) / len(vals)) if vals else None
+    if overall is None:
+        label, note = "Not enough data", ""
+    elif overall >= 60:
+        label, note = "Healthy", "Calm, rising market. This is the backdrop where stock-specific signals tend to matter most."
+    elif overall >= 45:
+        label, note = "Mixed", "No clear tailwind. Treat single-stock news and hype with some care."
+    elif overall >= 35:
+        label, note = "Cautious", "Shaky conditions. Many experienced traders avoid news- and hype-driven trades until the market steadies."
+    else:
+        label, note = "Stressed", "Fear is high. Many experienced traders sit out news- and hype-driven trades in conditions like this."
+    return dict(parts=parts, overall=overall, label=label, note=note)
+
+
+MARKET_PARTS = {"trend": "S&P 500 trend", "fear": "Fear (VIX)", "inflation": "Inflation", "news": "Market news"}
