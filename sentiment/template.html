@@ -352,7 +352,14 @@ function chartDays(col, vcol) {
     e.vals.push(x[col]); if (x[vcol] != null) e.vol = x[vcol];
     m.set(d, e);
   }
-  return [...m.values()].sort((a, b) => a.time < b.time ? -1 : 1);
+  // each day opens where the previous day closed, so every candle has a body and they join up
+  const days = [...m.values()].sort((a, b) => a.time < b.time ? -1 : 1);
+  days.forEach((d, i) => {
+    d.open = i ? days[i - 1].vals.at(-1) : d.vals[0];
+    d.close = d.vals.at(-1);
+    d.high = Math.max(d.open, ...d.vals); d.low = Math.min(d.open, ...d.vals);
+  });
+  return days;
 }
 function emaOf(v, n) { const k = 2 / (n + 1), out = []; v.forEach((x, i) => out.push(i ? x * k + out[i - 1] * (1 - k) : x)); return out; }
 function drawChart() {
@@ -364,7 +371,7 @@ function drawChart() {
   let ds = chartDays(col, vcol);
   if (cs.range) ds = ds.slice(-cs.range);
   if (chart) { chart.remove(); chart = null; }
-  const el = box.querySelector(".chart"), note = box.querySelector(".cnote"), multi = ds.some(d => d.vals.length > 1);
+  const el = box.querySelector(".chart"), note = box.querySelector(".cnote");
   box.querySelector(".ctitle").textContent = `${title} · ${cs.t}`;
   if (!ds.length) {
     el.style.height = "0"; note.textContent = "No readings for this chart yet. We record 4 times every weekday, so it fills in over the coming days.";
@@ -383,12 +390,8 @@ function drawChart() {
   });
   const fixed = { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
                   priceFormat: { type: "custom", formatter: v => Math.round(v) + "%", minMove: 1 } };
-  const main = multi
-    ? chart.addCandlestickSeries({ ...fixed, upColor: bull, downColor: bear, borderVisible: false, wickUpColor: bull, wickDownColor: bear })
-    : chart.addLineSeries({ ...fixed, color: "#111827", lineWidth: 2 });
-  main.setData(multi
-    ? ds.map(d => ({ time: d.time, open: d.vals[0], close: d.vals.at(-1), high: Math.max(...d.vals), low: Math.min(...d.vals) }))
-    : ds.map(d => ({ time: d.time, value: d.vals.at(-1) })));
+  const main = chart.addCandlestickSeries({ ...fixed, upColor: bull, downColor: bear, borderVisible: false, wickUpColor: bull, wickDownColor: bear });
+  main.setData(ds.map(d => ({ time: d.time, open: d.open, close: d.close, high: d.high, low: d.low })));
   main.createPriceLine({ price: 50, color: "#9ca3af", lineStyle: L.LineStyle.Dotted, lineWidth: 1, axisLabelVisible: false, title: "neutral" });
   if (cs.ema) {
     const closes = ds.map(d => d.vals.at(-1));
@@ -424,7 +427,7 @@ function drawChart() {
   chart.timeScale().fitContent();
   const first = ds[0].time;
   note.textContent = (ds.length < 10 ? `Recording started ${first}; the chart fills in day by day. ` : "")
-    + (cs.kind === "short" ? "One reading a day, after the close. " : multi ? "Each candle is one trading day: up to 4 readings, first to last. " : "")
+    + "Each candle is one trading day, opening where the day before closed" + (cs.kind === "short" ? " (one reading a day, after the close). " : ". ")
     + "0% = all bearish, 100% = all bullish. Not the stock price" + (pdata.length >= 2 ? " (that's the thin grey line)." : ".");
 }
 
