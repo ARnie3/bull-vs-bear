@@ -388,7 +388,17 @@ function drawChart() {
     handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
     handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: false, axisDoubleClickReset: true },
   });
-  const fixed = { autoscaleInfoProvider: () => ({ priceRange: { minValue: 0, maxValue: 100 } }),
+  // zoom to fit the data like a stock chart, but never tighter than a 10-point window (so 1-point wiggles
+  // don't look dramatic) and never outside 0-100%
+  const fit = base => {
+    const r = base();
+    if (!r) return r;
+    let lo = r.priceRange.minValue, hi = r.priceRange.maxValue;
+    if (hi - lo < 10) { const mid = (hi + lo) / 2; lo = mid - 5; hi = mid + 5; }
+    if (lo < 0) { hi -= lo; lo = 0; } if (hi > 100) { lo -= hi - 100; hi = 100; }
+    return { priceRange: { minValue: Math.max(0, lo), maxValue: Math.min(100, hi) } };
+  };
+  const fixed = { autoscaleInfoProvider: fit,
                   priceFormat: { type: "custom", formatter: v => Math.round(v) + "%", minMove: 1 } };
   const main = chart.addCandlestickSeries({ ...fixed, upColor: bull, downColor: bear, borderVisible: false, wickUpColor: bull, wickDownColor: bear });
   main.setData(ds.map(d => ({ time: d.time, open: d.open, close: d.close, high: d.high, low: d.low })));
