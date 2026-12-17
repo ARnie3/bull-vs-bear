@@ -116,19 +116,31 @@
   .chip-f.mixed { color:#fbbf24; border-color:rgba(251,191,36,.35); background:rgba(251,191,36,.10); }
   .chg { font-size:13px; font-weight:600; margin-left:6px; }
   .chg.up { color:var(--bull-t); } .chg.dn { color:var(--bear-t); } .chg.flat { color:var(--muted); }
-  .pull { display:grid; grid-template-columns: 104px 70px 1fr 70px 30px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
-  .pull .v.dn { text-align:right; }
+  .pull { display:grid; grid-template-columns: 104px 76px 1fr 76px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
+  
   .pull.legend { margin-top:10px; color:var(--muted); font-size:11px; }
   .pull.legend .lb { text-align:right; } .pull.legend .rb2 { text-align:left; }
-  .pull .track { position:relative; height:10px; background:var(--track); border-radius:999px; }
-  .pull .track::after { content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#9ca3af; border-radius:1px; }
-  .pull .g, .pull .r { position:absolute; top:0; bottom:0; transition: width 350ms var(--ease-out); }
-  .pull .g { left:50%; background:var(--bull); border-radius:0 999px 999px 0; }
-  .pull .r { right:50%; background:var(--bear); border-radius:999px 0 0 999px; }
-  .pull .v { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .pull .v.up { color:var(--bull-t); } .pull .v.dn { color:var(--bear-t); } .pull .v.flat { color:var(--muted); }
-  @media (prefers-reduced-motion: reduce) { .pull .g, .pull .r { transition:none; } }
-  @media (max-width: 480px) { .pull { grid-template-columns: 80px 36px 1fr 36px 24px; gap:5px; font-size:12.5px; } .pull .w { display:none; } }
+  .pull { min-height:24px; }
+  .pull .track { position:relative; height:8px; display:flex; gap:3px; }
+  .pull .g, .pull .r { position:static; height:100%; border-radius:999px; }
+  .pull .g { background:linear-gradient(90deg, #15803d, #22c55e); flex:none; }
+  .pull .r { background:linear-gradient(90deg, #ef4444, #b91c1c); flex:1; }
+  .pull .knob { position:absolute; top:50%; transform:translate(-50%, -50%); padding:2px 7px; border-radius:999px; background:var(--card); border:1.5px solid; font-size:10.5px; font-weight:800; line-height:1.2; white-space:nowrap; font-variant-numeric:tabular-nums; box-shadow:0 2px 6px rgba(0,0,0,.45); }
+  .pull .knob.up { color:var(--bull-t); border-color:var(--bull-t); }
+  .pull .knob.dn { color:var(--bear-t); border-color:var(--bear-t); }
+  /* opening a stock: each row slides from 50/50 to its real split, one after another; the badge rides along */
+  @keyframes pullg { from { width:50%; } }
+  @keyframes pullk { from { left:50%; opacity:0; } }
+  .card.big .pull .g { animation: pullg 650ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
+  .card.big .pull .knob { animation: pullk 650ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
+  @media (prefers-reduced-motion: reduce) { .card.big .pull .g, .card.big .pull .knob { animation:none; } }
+  .pull .v { font-variant-numeric:tabular-nums; white-space:nowrap; display:flex; align-items:baseline; gap:6px; }
+  .pull .v.up { justify-content:flex-end; }
+  .pull .v > span:not(.mchg) { font-weight:500; opacity:.6; }
+  .pull .v > span.lead { font-weight:800; opacity:1; }
+  .pull .v.up { color:var(--bull-t); } .pull .v.dn { color:var(--bear-t); }
+  @media (prefers-reduced-motion: reduce) { .pull .g { transition:none; } }
+  @media (max-width: 480px) { .pull { grid-template-columns: 78px 34px 1fr 34px; gap:6px; font-size:12.5px; } .pull .w { display:none; } }
   @media (max-width: 480px) { .search .chip .lbl { display:none; } .search .chip { padding:11px 13px; } .search input { font-size:16px; } }
   @media (max-width: 480px) { .ctabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .ctabs button { padding:8px 10px; } }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
@@ -225,20 +237,25 @@ function tug(p) {
 }
 
 // small ▲3 / ▼2 next to a source, only when it moved since the comparison snapshot
+// change since the comparison day, in bull points (+ = more bullish, - = more bearish)
 function moved(r, k) {
   const c = (r.moved || {})[k];
-  if (!c || !DATA.prev_date) return "";
-  return `<span class="mchg ${c > 0 ? "up" : "dn"}" title="Change since ${niceDay(DATA.prev_date)}" aria-label="${c > 0 ? "up" : "down"} ${Math.abs(c)} since ${niceDay(DATA.prev_date)}">${c > 0 ? "▲" : "▼"}${Math.abs(c)}</span>`;
+  return c && DATA.prev_date ? c : 0;
 }
+
 // one source as a bar growing from the middle: right/green = pulling bullish, left/red = pulling bearish
-function pull(label, p, extra = "") {
-  const side = p > 50 ? "up" : p < 50 ? "dn" : "flat";
-  const txt = p > 50 ? `${p}%<span class="w"> bull</span>` : p < 50 ? `${100 - p}%<span class="w"> bear</span>` : "50/50";
-  return `<div class="pull"><div>${label}</div>`
-    + `<div class="v dn">${p < 50 ? txt : ""}</div>`
-    + `<div class="track" role="img" aria-label="${label}: ${p}% bullish">`
-    + (p > 50 ? `<div class="g" style="width:${p - 50}%"></div>` : p < 50 ? `<div class="r" style="width:${50 - p}%"></div>` : "")
-    + `</div><div class="v ${p > 50 ? "up" : "flat"}">${p >= 50 ? txt : ""}</div><div>${extra}</div></div>`;
+// one source row, laid out like the big bar: bull % on the left, bear % on the right, the bigger side stands out
+// one source row, like the big bar: bull % left, bear % right. If it moved since the comparison day,
+// a small badge sits on the split like a slider handle: "▲n", green when bull grew, red when bear grew.
+function pull(label, p, c = 0, i = 0) {
+  const lead = p > 50 ? "bull" : p < 50 ? "bear" : "";
+  const n = Math.abs(c), since = niceDay(DATA.prev_date), dir = c > 0 ? "up" : "dn";
+  const aria = `${label}: ${p}% bullish, ${100 - p}% bearish` + (c ? `, ${c > 0 ? "bull" : "bear"} up ${n} since ${since}` : "");
+  const knob = c ? `<span class="knob ${dir}" style="left:${Math.max(7, Math.min(93, p))}%" title="${c > 0 ? "Bull" : "Bear"} up ${n} since ${since} (was ${p - c}% bull)">▲${n}</span>` : "";
+  return `<div class="pull" style="--d:${i * 70}ms"><div>${label}</div>`
+    + `<div class="v up"><span${lead === "bull" ? ' class="lead"' : ""}>${p}%<span class="w"> bull</span></span></div>`
+    + `<div class="track" role="img" aria-label="${aria}"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100 - p}%"></div>${knob}</div>`
+    + `<div class="v dn"><span${lead === "bear" ? ' class="lead"' : ""}>${100 - p}%<span class="w"> bear</span></span></div></div>`;
 }
 // "2026-12-16" -> "Wed, Dec 16" (short: "Dec 16")
 function niceDay(iso, short) {
@@ -247,7 +264,7 @@ function niceDay(iso, short) {
   return d.toLocaleDateString("en-US", short ? { month: "short", day: "numeric", timeZone: "UTC" } : { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
 function minis(r) {
-  const rows = Object.entries(DATA.components).map(([k, label]) => r.scores[k] == null ? "" : pull(label, r.scores[k], moved(r, k))).join("");
+  const rows = Object.entries(DATA.components).filter(([k]) => r.scores[k] != null).map(([k, label], i) => pull(label, r.scores[k], moved(r, k), i)).join("");
   return rows || "";
 }
 
