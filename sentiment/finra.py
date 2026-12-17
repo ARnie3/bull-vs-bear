@@ -56,6 +56,7 @@ def fetch(tickers, recent=5, base=20, log=print):
         r, b = ratio(days[:recent]), ratio(days[recent:])
         if r is None or b is None:
             continue
-        out[t] = dict(recent_pct=round(r, 1), base_pct=round(b, 1), change_pp=round(r - b, 1))
+        out[t] = dict(recent_pct=round(r, 1), base_pct=round(b, 1), change_pp=round(r - b, 1),
+                      vol=int(days[0][t][1]) if t in days[0] else None)
     log(f"FINRA: {len(days)} trading days, {len(out)} tickers")
     return out

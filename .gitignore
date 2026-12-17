@@ -18,3 +18,5 @@ site/
 # local API keys (FINNHUB_API_KEY=...)
 .env
 build_full.log
+# chart history (lives on the repo's data branch)
+series/

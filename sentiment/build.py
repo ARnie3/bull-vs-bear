@@ -1,14 +1,14 @@
 """Nightly build: collect signals, score them, write a static site.
 
-  .venv\\Scripts\\python -m sentiment.build              # top 300 Reddit tickers + tickers.txt
+  .venv\\Scripts\\python -m sentiment.build              # top 300 Reddit tickers + S&P 500 + tickers.txt
   .venv\\Scripts\\python -m sentiment.build --top 50     # quicker run
 
 Output: site/index.html (open it directly, or host the folder for free on GitHub/Cloudflare Pages)
 and history/<date>.json (a daily snapshot, for checking later whether the bars meant anything).
 """
-import argparse, datetime as dt, json, os, re, sys
+import argparse, shutil, datetime as dt, json, os, re, sys
 import pandas as pd
-from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market
+from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
 from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
 from .common import ROOT, setting
 
@@ -48,7 +48,7 @@ def previous(today, days=7):
     day = older[-1] if older else dates[0]
     with open(os.path.join(hist, day + ".json"), encoding="utf-8") as f:
         snap = json.load(f)
-    return day, {r["ticker"]: r["scores"].get("overall") for r in snap.get("rows", [])}
+    return day, {r["ticker"]: r["scores"] for r in snap.get("rows", [])}
 
 
 def _link(x):
@@ -67,7 +67,7 @@ def slim(r):
     n, bs, st, i = r["news"], r["bluesky"], r["stakes"], r["insiders"]
     return dict(
         ticker=r["ticker"], name=r["name"], scores={k: v for k, v in r["scores"].items() if k != "attention"},
-        change=r["change"], flags=r["flags"], reddit=r["reddit"],
+        change=r["change"], moved=r.get("moved") or None, flags=r["flags"], reddit=r["reddit"],
         buzz=_pick(r["buzz"], "mentions", "mentions_24h_ago", "rank"),
         news=n and dict(n=n["n"], pos=n["pos"], neg=n["neg"],
                         top_pos=[_link(x) for x in n.get("top_pos", [])[:1]],
@@ -81,12 +81,18 @@ def slim(r):
                                                       for f in st["filings"][:4]]),
         insiders=i and dict(buyers=[_pick(b, "owner", "title", "value") for b in i["buyers"][:3]],
                             n_buyers=i["n_buyers"], n_sellers=i["n_sellers"], sell_value=i["sell_value"],
-                            n_planned=i["n_planned"], planned_value=i["planned_value"], buy_value=i["buy_value"]))
+                            n_planned=i["n_planned"], planned_value=i["planned_value"], buy_value=i["buy_value"]),
+        pros=[_pick(m, "person", "act", "w") for m in r["pros"][:4]],
+        congress=r["congress"] and dict(buy=r["congress"]["buy"], sell=r["congress"]["sell"],
+                                        members=len(r["congress"]["members"])))
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--top", type=int, default=300, help="how many of Reddit's most-mentioned tickers to cover")
+    ap.add_argument("--fast", action="store_true",
+                    help="daytime run: refresh only the fast sources (news, social, prices), reuse the evening's slow data")
+    ap.add_argument("--no-sp500", action="store_true", help="skip the always-covered S&P 500 list (quicker test runs)")
     ap.add_argument("--days", type=int, default=90, help="insider-trade lookback")
     a = ap.parse_args()
     log = lambda m: print(m, file=sys.stderr, flush=True)
@@ -95,16 +101,27 @@ def main():
     buzz = apewisdom.fetch()
     skip = funds()
     ranked = [t for t, _ in sorted(buzz.items(), key=lambda kv: kv[1]["rank"]) if t not in skip and t not in NOT_TICKERS]
-    universe = list(dict.fromkeys(ranked[:a.top] + watchlist()))
+    universe = list(dict.fromkeys(ranked[:a.top] + watchlist() + ([] if a.no_sp500 else sp500.load())))
     log(f"universe: {len(universe)} tickers")
 
-    if "@" in setting("SEC_USER_AGENT"):
+    slow_file = os.path.join(ROOT, "cache", "slow.json")
+    if a.fast:
+        try:
+            with open(slow_file, encoding="utf-8") as f:
+                slow = json.load(f)
+        except FileNotFoundError:
+            log("fast run: no saved evening data yet, slow sources left empty")
+            slow = {}
+        ins, stakes, pros = slow.get("ins", {}), slow.get("stakes", {}), slow.get("pros", [])
+    elif "@" in setting("SEC_USER_AGENT"):
         log("insider trades (SEC Form 4)... first run is slow, later runs use the cache")
         ins = sec_insiders.fetch(universe, days=a.days, log=log)
         log("big investor stakes (SEC 13D/13G)...")
         stakes = sec_stakes.fetch(universe, log=log)
+        log("famous investors (SEC 13F)...")
+        pros = investors.funds(log=log)
     else:
-        stakes = {}
+        stakes, pros = {}, []
         log("SEC_USER_AGENT not set: skipping insider trades (see sentiment/common.py)")
         ins = {}
 
@@ -120,11 +137,29 @@ def main():
     log("Bluesky posts...")
     sky = bluesky.fetch(universe, log=log)
 
-    log("short volume (FINRA)...")
-    shorts = finra.fetch(universe, log=log)
+    if a.fast:
+        shorts, ana, cong = slow.get("shorts", {}), slow.get("ana", {}), slow.get("cong", {})
+    else:
+        log("short volume (FINRA)...")
+        shorts = finra.fetch(universe, log=log)
 
-    log("analyst ratings (Finnhub)...")
-    ana = analysts.fetch(universe, log=log)
+        log("analyst ratings (Finnhub)...")
+        ana = analysts.fetch(universe, log=log)
+
+        log("Congress trades (Bargo)...")
+        cong = investors.congress(log=log)
+        os.makedirs(os.path.dirname(slow_file), exist_ok=True)
+        with open(slow_file, "w", encoding="utf-8") as f:
+            json.dump(dict(ins=ins, stakes=stakes, pros=pros, shorts=shorts, ana=ana, cong=cong), f)
+
+    log("prices (Finnhub)...")
+    px = prices.fetch(universe, log=log)
+    pro_moves = {}  # ticker -> what famous investors did last quarter
+    for f in pros:
+        for m in f["moves"]:
+            if m["w"] >= 0.005:
+                pro_moves.setdefault(m["t"], []).append(dict(person=f["person"], act=m["act"], w=round(m["w"], 4),
+                                                             filed=f["filed"], period=f["period"]))
 
     today = dt.date.today().isoformat()
     prev_day, prev = previous(today)
@@ -134,24 +169,36 @@ def main():
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
-        p = prev.get(t)
+        ps = prev.get(t) or {}
+        p = ps.get("overall")
+        # per-source moves since the same snapshot, only where both readings exist and it moved
+        moved = {k: s[k] - ps[k] for k in COMPONENTS if s.get(k) is not None and ps.get(k) is not None and s[k] != ps[k]}
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
-        rows.append(dict(ticker=t, name=name, scores=s, change=change, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
+        rows.append(dict(ticker=t, name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
+                         pros=sorted(pro_moves.get(t, []), key=lambda m: -m["w"]), congress=cong.get(t),
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
                              buyers=raw["insiders"]["buyers"][:5], sellers=raw["insiders"]["sellers"][:5],
                              n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]),
                              n_planned=len(raw["insiders"].get("planned_sellers", [])),
                              planned_value=raw["insiders"].get("planned_value", 0))))
-    data = dict(market=dict(mkt, mood=market_mood(mkt), part_names=MARKET_PARTS), date=today, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
+    spot = [dict(person=f["person"], fund=f["fund"], period=f["period"], filed=f["filed"], value=f["value"],
+                 count=f["count"], moves=[_pick(m, "t", "name", "act", "w") for m in f["moves"] if m["w"] >= 0.005][:6])
+            for f in pros if any(m["w"] >= 0.005 for m in f["moves"])]
+    data = dict(market=dict(mkt, mood=market_mood(mkt), part_names=MARKET_PARTS), date=today,
+                pros=spot, pro_day=dt.date.today().toordinal() % len(spot) if spot else 0, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
 
-    os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)
-    with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:
-        json.dump(data, f)
+    if not a.fast:  # the daily snapshot is the evening reading
+        os.makedirs(os.path.join(ROOT, "history"), exist_ok=True)
+        with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+    series.record(rows, px, full=not a.fast, short_vol={t: v.get("vol") for t, v in shorts.items()}, log=log)
     site = os.path.join(ROOT, "site")
     os.makedirs(site, exist_ok=True)
+    log(f"chart files: {series.export(site, [r['ticker'] for r in rows])}")
+    shutil.copy(os.path.join(ROOT, "sentiment", "vendor", "lightweight-charts.js"), site)  # TradingView, Apache-2.0
     with open(os.path.join(ROOT, "sentiment", "template.html"), encoding="utf-8") as f:
         page = f.read().replace("/*DATA*/null", json.dumps(dict(data, rows=[slim(r) for r in rows]),
                                                             separators=(",", ":")).replace("</", "<\\/"))

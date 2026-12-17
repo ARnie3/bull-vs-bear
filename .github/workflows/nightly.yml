@@ -1,4 +1,6 @@
-# Rebuilds the Bull vs Bear site every weekday evening after the US close and publishes it to GitHub Pages.
+# Rebuilds the Bull vs Bear site 4 times every weekday and publishes it to GitHub Pages.
+# The evening run (22:30 UTC) refreshes everything; the 3 daytime runs refresh only the fast sources
+# (news, social, prices) so the charts get real intraday candles. Chart history is kept on the `data` branch.
 # One-time setup in the GitHub repo:
 #   Settings > Pages > Source: "GitHub Actions"
 #   Settings > Secrets and variables > Actions > New secret: SEC_USER_AGENT = "SentimentBar your@email"
@@ -8,7 +10,10 @@ name: nightly-build
 
 on:
   schedule:
-    - cron: "30 22 * * 1-5"   # 22:30 UTC = 5:30pm New York (winter), after the close
+    - cron: "30 22 * * 1-5"   # 22:30 UTC = 5:30pm New York (winter), after the close: full run
+    - cron: "0 13 * * 1-5"    # before the open: fast run
+    - cron: "0 16 * * 1-5"    # mid-session: fast run
+    - cron: "0 19 * * 1-5"    # near the close: fast run
   workflow_dispatch:           # "Run workflow" button for a manual rebuild
 
 permissions:
@@ -45,18 +50,30 @@ jobs:
           mkdir -p data/symbols
           curl -sSf -o data/symbols/nasdaqtraded.txt https://www.nasdaqtrader.com/dynamic/symdir/nasdaqtraded.txt
 
+      - name: Get chart history (data branch)
+        run: |
+          git fetch --depth=1 origin data
+          git worktree add -B data series origin/data
+
       - name: Build site
         env:
           SEC_USER_AGENT: ${{ secrets.SEC_USER_AGENT }}
           FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
-        run: python -m sentiment.build --top 300
+          FAST: ${{ github.event_name == 'schedule' && github.event.schedule != '30 22 * * 1-5' }}
+        run: python -m sentiment.build --top 300 $([ "$FAST" = "true" ] && echo --fast)
 
       - name: Save daily snapshot
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add history
-          git diff --cached --quiet || (git commit -m "Daily snapshot $(date -u +%F)" && git push)
+          git diff --cached --quiet || (git commit -m "Daily snapshot $(date -u +%F)" && git pull -q --rebase && git push)
+
+      - name: Save chart history
+        working-directory: series
+        run: |
+          git add -A
+          git diff --cached --quiet || (git commit -q -m "Readings $(date -u '+%F %H:%M')" && git push -q origin data)
 
       - uses: actions/upload-pages-artifact@v3
         with:
