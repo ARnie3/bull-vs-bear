@@ -90,19 +90,7 @@
   .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
   .chg { font-size:13px; font-weight:600; margin-left:6px; }
   .chg.up { color:var(--bull); } .chg.dn { color:var(--bear); } .chg.flat { color:var(--muted); }
-  .pull { display:grid; grid-template-columns: 104px 104px 1fr 104px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
-  .pull .v.dn { text-align:right; }
-  .pull.legend { margin-top:10px; color:var(--muted); font-size:11px; }
-  .pull.legend .lb { text-align:right; } .pull.legend .rb2 { text-align:left; }
-  .pull .track { position:relative; height:10px; background:#f1f1f1; border-radius:999px; }
-  .pull .track::after { content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#9ca3af; border-radius:1px; }
-  .pull .g, .pull .r { position:absolute; top:0; bottom:0; transition: width 350ms var(--ease-out); }
-  .pull .g { left:50%; background:var(--bull); border-radius:0 999px 999px 0; }
-  .pull .r { right:50%; background:var(--bear); border-radius:999px 0 0 999px; }
-  .pull .v { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .pull .v.up { color:var(--bull); } .pull .v.dn { color:var(--bear); } .pull .v.flat { color:var(--muted); }
-  @media (prefers-reduced-motion: reduce) { .pull .g, .pull .r { transition:none; } }
-  @media (max-width: 480px) { .pull { grid-template-columns: 76px 64px 1fr 64px; gap:5px; font-size:12.5px; } .pull .w { display:none; } }
+  .mini.m4 { grid-template-columns: 96px 1fr 128px 30px; }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mchg.up { color:var(--bull); } .mchg.dn { color:var(--bear); }
   .top .tk { display:flex; align-items:center; gap:4px; }
@@ -182,29 +170,18 @@ function tug(p) {
 }
 
 // small ▲3 / ▼2 next to a source, only when it moved since the comparison snapshot
-// how much a source's bullish % moved since the comparison snapshot (0 = no change / no data)
-function moved(r, k) { return DATA.prev_date ? (r.moved || {})[k] || 0 : 0; }
-// arrow for the number it sits next to: on a bear row ▲ means "more bearish" (red), on a bull row "more bullish" (green)
-function arrow(c, bearRow) {
-  if (!c) return "";
-  const up = bearRow ? c < 0 : c > 0, n = Math.abs(c);
-  return `<span class="mchg ${c > 0 ? "up" : "dn"}" title="vs ${DATA.prev_date}" aria-label="${c > 0 ? "more bullish" : "more bearish"} by ${n} since ${DATA.prev_date}">${up ? "▲" : "▼"}${n}</span>`;
+function moved(r, k) {
+  const c = (r.moved || {})[k];
+  if (!c || !DATA.prev_date) return "";
+  return `<span class="mchg ${c > 0 ? "up" : "dn"}" title="vs ${DATA.prev_date}" aria-label="${c > 0 ? "up" : "down"} ${Math.abs(c)} since ${DATA.prev_date}">${c > 0 ? "▲" : "▼"}${Math.abs(c)}</span>`;
 }
-// one source as a bar growing from the middle: right/green = pulling bullish, left/red = pulling bearish.
-// The number (and its change arrow) sits on the side the bar points to.
-function pull(label, p, c = 0) {
-  const bear = p < 50;
-  const txt = p > 50 ? `${p}%<span class="w"> bull</span>` : bear ? `${100 - p}%<span class="w"> bear</span>` : "50/50";
-  return `<div class="pull"><div>${label}</div>`
-    + `<div class="v dn">${bear ? arrow(c, true) + " " + txt : ""}</div>`
-    + `<div class="track" role="img" aria-label="${label}: ${p}% bullish">`
-    + (p > 50 ? `<div class="g" style="width:${p - 50}%"></div>` : bear ? `<div class="r" style="width:${50 - p}%"></div>` : "")
-    + `</div><div class="v ${p > 50 ? "up" : "flat"}">${bear ? "" : txt + " " + arrow(c, false)}</div></div>`;
-}
-const pullLegend = `<div class="pull legend" aria-hidden="true"><div></div><div class="lb">◀ bear</div><div></div><div class="rb2">bull ▶</div></div>`;
 function minis(r) {
-  const rows = Object.entries(DATA.components).map(([k, label]) => r.scores[k] == null ? "" : pull(label, r.scores[k], moved(r, k))).join("");
-  return rows ? pullLegend + rows : "";
+  return Object.entries(DATA.components).map(([k, label]) => {
+    const p = r.scores[k];
+    if (p == null) return "";
+    return `<div class="mini m4"><div>${label}</div><div class="bar"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100-p}%"></div></div>`
+      + `<div class="pc"><span class="gb">${p}% bull</span> · <span class="rb">${100-p}% bear</span></div><div>${moved(r, k)}</div></div>`;
+  }).join("");
 }
 
 function why(r) {
@@ -508,7 +485,9 @@ function marketPanel() {
   if (!mood || mood.overall == null) return "";
   const rows = Object.entries(m.part_names).map(([k, label]) => {
     const p = mood.parts[k];
-    return p == null ? "" : pull(label, p);
+    if (p == null) return "";
+    return `<div class="mini"><div>${label}</div><div class="bar"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100-p}%"></div></div>`
+      + `<div class="pc"><span class="gb">${p}% bull</span> · <span class="rb">${100-p}% bear</span></div></div>`;
   }).join("");
   const f = [];
   if (m.spx) f.push(`<b>S&amp;P 500:</b> ${m.spx.close.toLocaleString("en-US")} (${m.spx.month_pct >= 0 ? "+" : ""}${m.spx.month_pct}% in a month), ${m.spx.close >= m.spx.sma200 ? "above" : "below"} its 200-day average of ${Math.round(m.spx.sma200).toLocaleString("en-US")}.`);
@@ -521,7 +500,7 @@ function marketPanel() {
     if (h.length) f.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>`).join("<br>"));
   }
   return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div><div class="nm">${m.spx ? "as of " + esc(m.spx.date) : ""}</div></div>
-    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows ? pullLegend + rows : ""}
+    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows}
     <details class="more"><summary>Details</summary><div class="why">${f.join("<br>")}</div></details></div>`;
 }
 
