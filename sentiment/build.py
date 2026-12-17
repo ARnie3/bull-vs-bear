@@ -199,6 +199,8 @@ def main():
     os.makedirs(site, exist_ok=True)
     log(f"chart files: {series.export(site, [r['ticker'] for r in rows])}")
     shutil.copy(os.path.join(ROOT, "sentiment", "vendor", "lightweight-charts.js"), site)  # TradingView, Apache-2.0
+    shutil.copytree(os.path.join(ROOT, "sentiment", "assets", "tug"), os.path.join(site, "tug"), dirs_exist_ok=True)  # tug-of-war art
+    shutil.copytree(os.path.join(ROOT, "sentiment", "assets", "brand"), site, dirs_exist_ok=True)  # logo, icons, share image
     with open(os.path.join(ROOT, "sentiment", "template.html"), encoding="utf-8") as f:
         page = f.read().replace("/*DATA*/null", json.dumps(dict(data, rows=[slim(r) for r in rows]),
                                                             separators=(",", ":")).replace("</", "<\\/"))

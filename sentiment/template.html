@@ -4,12 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bull vs Bear · market sentiment at a glance</title>
+<link rel="icon" type="image/png" sizes="64x64" href="favicon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#0d1016">
+<meta name="description" content="Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://arnie3.github.io/bull-vs-bear/">
+<meta property="og:title" content="Bull vs Bear · market sentiment at a glance">
+<meta property="og:description" content="Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.">
+<meta property="og:image" content="https://arnie3.github.io/bull-vs-bear/og.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://arnie3.github.io/bull-vs-bear/og.jpg">
 <style>
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; color-scheme: dark; --bull:#16a34a; --bear:#dc2626; --bull-t:#4ade80; --bear-t:#f87171; --ink:#e5e7eb; --ink2:#cbd5e1; --muted:#9ca3af; --card:#161a22; --card2:#1f2430; --bg:#0d1016; --line:#2a303c; --line2:#3a4150; --track:#262c38; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { text-align:center; padding:28px 16px 6px; }
-  h1 { margin:0; font-size: clamp(26px, 5vw, 40px); letter-spacing:-0.02em; }
+  header { text-align:center; padding:18px 16px 6px; }
+  /* logo lockup: the boxing emblem over the wordmark, a soft green/red glow behind, its cut-off bottom fading into the title */
+  .logo { position:relative; display:block; width:fit-content; margin:0 auto -10px; }
+  .logo::before { content:""; position:absolute; inset:12% 4% 10%; z-index:-1; filter:blur(34px); opacity:.55;
+    background:radial-gradient(closest-side at 32% 55%, rgba(34,197,94,.55), transparent), radial-gradient(closest-side at 68% 55%, rgba(239,68,68,.55), transparent); }
+  .logo img { display:block; height:96px; width:auto; -webkit-mask-image:linear-gradient(#000 78%, transparent); mask-image:linear-gradient(#000 78%, transparent);
+    animation:logoin 600ms var(--ease-out) both; }
+  @keyframes logoin { from { opacity:0; transform:scale(.96) translateY(6px); } }
+  @media (max-width:480px) { .logo img { height:80px; } .logo { margin-bottom:-8px; } }
+  @media (prefers-reduced-motion: reduce) { .logo img { animation:none; } }
+  h1 { position:relative; margin:0; font-size: clamp(28px, 5.5vw, 40px); letter-spacing:-0.02em; text-shadow:0 2px 12px rgba(0,0,0,.7); }
   h1 .b { color:var(--bull-t); } h1 .r { color:var(--bear-t); }
   .sub { color:var(--muted); margin:6px 0 0; }
   main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
@@ -57,6 +79,42 @@
   .nm { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mood { font-weight:700; margin:6px 0 8px; }
   .tug { position:relative; display:flex; height:26px; border-radius:999px; overflow:hidden; }
+  /* tug of war. Frames (from the art): bear = H tall, rope 44.65% down, width 1.1115H;
+     bull drawn 1.25x the bear's scale = 0.9144H tall, rope 39.88% down its frame, width 1.396H. */
+  .arena { --H:104px; position:relative; height:var(--H); margin:4px 0 8px; }
+  .arena .ani { position:absolute; width:auto; pointer-events:none; user-select:none; z-index:2; animation: heave 2.2s ease-in-out infinite; }
+  .arena .bl { left:0; top:calc(var(--H) * .0818); height:calc(var(--H) * .9144); --dx:-2px; }
+  .arena .br { right:0; top:0; height:var(--H); --dx:2px; animation-delay:-1.1s; }
+  /* the painted rope is erased from the art; this one rope runs into each grip (behind the horns / paws).
+     It reaches --inL / --inR under the images, past the deepest grip of any pose. */
+  .arena .tug.rope { --t:max(6px, calc(var(--H) * .085)); --inL:calc(var(--H) * .34); --inR:calc(var(--H) * .30); --T:calc(var(--t) * 3.4);
+    position:absolute; left:calc(var(--H) * 1.396 - var(--inL)); right:calc(var(--H) * 1.1115 - var(--inR));
+    top:calc(var(--H) * .4465 - var(--t) / 2); height:var(--t); overflow:visible; border-radius:0; z-index:1; }
+  /* faint outline of the bar around the rope: each side's own tint, so it follows the split as it moves */
+  .arena .rope .bull, .arena .rope .bear { position:relative; }
+  .arena .rope .bull::before, .arena .rope .bear::before { content:""; position:absolute; z-index:-1; top:calc(50% - var(--T) / 2); height:var(--T); left:0; right:0; }
+  .arena .rope .bull::before { left:calc(var(--H) * .1); border-radius:999px 0 0 999px; border:1px solid rgba(74,222,128,.28); border-right:0;
+    background:linear-gradient(90deg, rgba(34,197,94,.02), rgba(34,197,94,.13)); }
+  .arena .rope .bear::before { right:calc(var(--H) * .08); border-radius:0 999px 999px 0; border:1px solid rgba(248,113,113,.28); border-left:0;
+    background:linear-gradient(270deg, rgba(239,68,68,.02), rgba(239,68,68,.13)); }
+  .arena .rope .bull, .arena .rope .bear { height:100%; background:url(tug/rope.png) repeat-x 0 50% / auto 100%; background-blend-mode:luminosity;
+    box-shadow:0 1px 2px rgba(0,0,0,.45); }
+  .arena .rope .bull { background-color:#22c55e; }
+  .arena .rope .bear { background-color:#ef4444; }
+  .arena .rope .split { position:absolute; top:calc(50% - var(--T) / 2 - 4px); height:calc(var(--T) + 8px); width:2px; margin-left:-1px; border-radius:1px;
+    background:rgba(229,231,235,.75); box-shadow:0 0 4px rgba(0,0,0,.6); transition:left 900ms var(--ease-out); z-index:0; }
+  .arena .rope span { top:auto; bottom:calc(50% + var(--T) / 2 + 6px); transform:none; font-size:14px; text-shadow:none; }
+  .arena .rope .l { left:var(--inL); color:var(--bull-t); } .arena .rope .rr { right:var(--inR); color:var(--bear-t); }
+  /* the winner glows in its colour, pulsing gently; its half of the rope glows too */
+  .arena.win-bull .bl { filter:drop-shadow(0 0 6px rgba(34,197,94,.85)) drop-shadow(0 0 16px rgba(34,197,94,.5)); animation:heave 2.2s ease-in-out infinite, glowg 2.2s ease-in-out infinite; }
+  .arena.win-bear .br { filter:drop-shadow(0 0 6px rgba(239,68,68,.85)) drop-shadow(0 0 16px rgba(239,68,68,.5)); animation:heave 2.2s ease-in-out -1.1s infinite, glowr 2.2s ease-in-out infinite; }
+  .arena.win-bull .rope .bull { box-shadow:0 0 10px rgba(34,197,94,.7), 0 1px 2px rgba(0,0,0,.45); }
+  .arena.win-bear .rope .bear { box-shadow:0 0 10px rgba(239,68,68,.7), 0 1px 2px rgba(0,0,0,.45); }
+  @keyframes glowg { 0%,100% { filter:drop-shadow(0 0 5px rgba(34,197,94,.7)) drop-shadow(0 0 12px rgba(34,197,94,.35)); } 50% { filter:drop-shadow(0 0 8px rgba(34,197,94,.95)) drop-shadow(0 0 22px rgba(34,197,94,.6)); } }
+  @keyframes glowr { 0%,100% { filter:drop-shadow(0 0 5px rgba(239,68,68,.7)) drop-shadow(0 0 12px rgba(239,68,68,.35)); } 50% { filter:drop-shadow(0 0 8px rgba(239,68,68,.95)) drop-shadow(0 0 22px rgba(239,68,68,.6)); } }
+  @keyframes heave { 0%,100% { translate:0 0; } 50% { translate:var(--dx) 0; } }
+  @media (max-width:480px) { .arena { --H:70px; } .arena .rope span { font-size:12px; } }
+  @media (prefers-reduced-motion: reduce) { .arena .ani, .arena.win-bull .bl, .arena.win-bear .br { animation:none; } .arena .rope .split { transition:none; } }
   .tug .bull { background:var(--bull); } .tug .bear { background:var(--bear); }
   .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
   .tug .l { left:10px; } .tug .rr { right:10px; }
@@ -183,6 +241,7 @@
 </head>
 <body>
 <header>
+  <a class="logo" href="./" aria-label="Bull vs Bear home"><img src="logo.webp" alt="" width="464" height="390" decoding="async" fetchpriority="high"></a>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
   <p class="sub">Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.</p>
   <p class="stamp" id="date" hidden></p>
@@ -227,6 +286,20 @@ function mood(p) {
   if (p >= 45) return "Neutral";
   if (p >= 35) return "Leaning bearish";
   return "Bearish";
+}
+
+// ---- tug of war above the main bar: the bull (left) and bear (right) pull a rope; the knot sits at the split.
+// Poses follow the score: 58%+ bullish = bull winning / bear losing, 42% or less = the reverse, else both straining.
+function arena(p) {
+  const v = p ?? 50;
+  const [b, r] = v >= 58 ? ["bull-win", "bear-lose"] : v <= 42 ? ["bull-lose", "bear-win"] : ["bull", "bear"];
+  const lead = v > 50 ? "The bull is winning" : v < 50 ? "The bear is winning" : "Dead even";
+  const win = v > 50 ? " win-bull" : v < 50 ? " win-bear" : "";
+  return `<div class="arena${win}" role="img" aria-label="${lead}: ${v}% bullish, ${100 - v}% bearish">
+    <img class="ani bl" src="tug/${b}.webp" alt="" width="458" height="300" decoding="async">
+    <div class="tug rope"><div class="bull" style="width:${v}%"></div><div class="bear" style="width:${100 - v}%"></div>
+      <div class="split" style="left:${v}%"></div><span class="l">Bull ${v}%</span><span class="rr">${100 - v}% Bear</span></div>
+    <img class="ani br" src="tug/${r}.webp" alt="" width="378" height="340" decoding="async"></div>`;
 }
 
 function tug(p) {
@@ -545,7 +618,7 @@ function priceWidget(el, t) {
 function card(r, big) {
   return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}${star(r)}</div><div class="nm">${esc(r.name)}</div></div>
-    ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
+    ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}</div>${big ? arena(r.scores.overall) : tug(r.scores.overall)}${chips(r)}
     ${big ? minis(r) + `<div class="chartbox"></div>`
       + `<h3 class="sub3">What's behind it</h3><div class="why">${why(r)}</div>`
       + `<div class="actions"><button type="button" class="sharebtn" onclick="share('${r.ticker}')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share ${esc(r.ticker)}</button><span class="copied" role="status" aria-live="polite"></span></div>` : ""}</div>`;
@@ -564,9 +637,11 @@ function show(q) {
   loadChart(t, big.querySelector(".chartbox"));
   // tug-of-war: draw the big bar even at 50/50, then let it slide to the real split (labels stay put)
   const v = r.scores.overall ?? 50, g = big.querySelector(".tug .bull"), b = big.querySelector(".tug .bear"), k = big.querySelector(".tug .knot");
-  g.style.width = b.style.width = "50%"; k.style.left = "calc(50% - 2px)";
+  g.style.width = b.style.width = "50%"; if (k) k.style.left = "calc(50% - 2px)"; if (big.querySelector(".arena .split")) big.querySelector(".arena .split").style.left = "50%";
   requestAnimationFrame(() => requestAnimationFrame(() => {
-    g.style.width = v + "%"; b.style.width = (100 - v) + "%"; k.style.left = `calc(${v}% - 2px)`;
+    g.style.width = v + "%"; b.style.width = (100 - v) + "%";
+    // in the tug of war the white line marks the split
+    const sp = big.querySelector(".arena .split"); if (k) k.style.left = `calc(${v}% - 2px)`; if (sp) sp.style.left = v + "%";
   }));
   history.replaceState(null, "", "#" + t);
   // bring the search box and the opened stock into view (not the page top, where the market panel sits)
@@ -602,7 +677,7 @@ function marketPanel() {
     if (h.length) f.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>`).join("<br>"));
   }
   return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div>${m.spx ? `<span class="mstamp" title="Market data from the ${esc(m.spx.date)} close">${niceDay(m.spx.date, true)} close</span>` : ""}</div>
-    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows || ""}
+    <div class="lvl">${esc(mood.label)}</div>${arena(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows || ""}
     <details class="more"><summary>Details</summary><div class="why">${f.join("<br>")}</div></details></div>`;
 }
 
