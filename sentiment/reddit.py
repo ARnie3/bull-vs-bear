@@ -16,9 +16,9 @@ def _day(d):
     return cached_json(f"tradestie/{d}.json", pull, max_age_hours=6 if d == dt.date.today().isoformat() else 24 * 365)
 
 
-def fetch(days=3, log=print):
-    """{ticker: dict(comments, score, days)} summed over the last `days` days with data."""
-    out, got, d = {}, 0, dt.date.today()
+def fetch(days=3, log=print, end=None):
+    """{ticker: dict(comments, score, days)} summed over the last `days` days with data (up to `end`, default today)."""
+    out, got, d = {}, 0, end or dt.date.today()
     for _ in range(days + 6):  # walk back past weekends/holidays
         if got >= days:
             break
@@ -40,5 +40,6 @@ def fetch(days=3, log=print):
             o["days"] += 1
     for o in out.values():
         o["score"] = round(o.pop("_w") / o["comments"], 3)
-    log(f"  WallStreetBets opinion: {len(out)} tickers over {got} days")
+    if not end:
+        log(f"  WallStreetBets opinion: {len(out)} tickers over {got} days")
     return out

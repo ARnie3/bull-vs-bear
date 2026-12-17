@@ -5,32 +5,51 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bull vs Bear · market sentiment at a glance</title>
 <style>
-  :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; --bull:#15803d; --bear:#b91c1c; --ink:#1f2937; --muted:#6b7280; --card:#fff; --bg:#f7f7f5; --line:#e5e7eb; }
+  :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; color-scheme: dark; --bull:#16a34a; --bear:#dc2626; --bull-t:#4ade80; --bear-t:#f87171; --ink:#e5e7eb; --ink2:#cbd5e1; --muted:#9ca3af; --card:#161a22; --card2:#1f2430; --bg:#0d1016; --line:#2a303c; --line2:#3a4150; --track:#262c38; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { text-align:center; padding:28px 16px 8px; }
+  header { text-align:center; padding:28px 16px 6px; }
   h1 { margin:0; font-size: clamp(26px, 5vw, 40px); letter-spacing:-0.02em; }
-  h1 .b { color:var(--bull); } h1 .r { color:var(--bear); }
+  h1 .b { color:var(--bull-t); } h1 .r { color:var(--bear-t); }
   .sub { color:var(--muted); margin:6px 0 0; }
   main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
-  .search { display:flex; gap:8px; margin:18px auto 8px; max-width:560px; }
-  .search input { flex:1; min-width:0; font-size:17px; padding:11px 14px; border:1px solid #cbd5e1; border-radius:10px; text-transform:uppercase; }
+  .searchbar { position:sticky; top:0; z-index:30; padding:10px 16px; background:rgba(13,16,22,.86); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid transparent; transition: border-color 200ms; }
+  .searchbar.stuck { border-bottom-color:var(--line); }
+  .search { display:flex; gap:8px; margin:0 auto; max-width:560px; }
+  #focus:not(:empty) { margin:14px 0 6px; }
+  .stamp { display:inline-flex; align-items:center; gap:7px; margin:12px 0 2px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; color:var(--muted); background:var(--card); }
+  .stamp::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--bull-t); box-shadow:0 0 0 3px rgba(74,222,128,.15); }
+  .when { color:var(--ink2); font-weight:600; }
+  .search input { flex:1; min-width:0; font-size:17px; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--line2); border-radius:10px; text-transform:uppercase; background:var(--card2); color:var(--ink); }
+  .search input::placeholder { color:var(--muted); text-transform:none; }
   .search input::placeholder { text-transform:none; }
-  .search button, .chip { font-size:15px; padding:11px 14px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:#fff; cursor:pointer; font-weight:600; transition: transform 160ms var(--ease-out); }
+  .search button, .chip { font-size:15px; padding:11px 16px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:var(--bg); cursor:pointer; font-weight:700; font-family:inherit; transition: transform 160ms var(--ease-out), background 160ms, border-color 160ms; }
   .search button:active, .chip:active { transform: scale(0.97); }
   .search button { white-space:nowrap; }
-  .chip { background:#fff; color:var(--ink); }
+  .search button[type="submit"] { min-width:64px; min-height:46px; box-shadow:0 2px 10px rgba(229,231,235,.12); }
+  .search .chip { min-height:46px; }
+  .search .chip { display:inline-flex; align-items:center; gap:7px; background:transparent; color:var(--ink); border-color:var(--line2); }
+  .search .chip svg { flex:none; }
+  @media (hover:hover) and (pointer:fine) {
+    .search button[type="submit"]:hover { background:#fff; border-color:#fff; }
+    .search .chip:hover { background:var(--card2); border-color:var(--muted); }
+  }
+  .chip { background:transparent; color:var(--ink); }
   #msg { text-align:center; color:var(--muted); min-height:1.4em; }
   #focus { margin: 10px 0 26px; }
-  .market { max-width:620px; margin:14px auto 4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
-  .market .head { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .market .ttl { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  .market { max-width:620px; margin:14px auto 4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .market .head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+  .mstamp { font-size:12px; color:var(--muted); padding:3px 9px; border-radius:999px; background:var(--card2); white-space:nowrap; }
+  .market .ttl { font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--ink2); }
   .market .lvl { font-size:22px; font-weight:800; margin:2px 0 8px; }
-  .market .note { font-size:14px; margin:8px 0 2px; color:#374151; }
-  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:14px; }
-  section h2 { font-size:20px; margin: 28px 0 4px; }
-  section .hint { color:var(--muted); margin:0 0 12px; font-size:14px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; box-shadow: 0 1px 3px rgba(0,0,0,.06); cursor:pointer; transition: box-shadow .15s, transform .15s; }
+  .market .note { font-size:14px; margin:8px 0 2px; color:var(--ink2); }
+  .grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap:16px; }
+  section { margin-top:40px; padding-top:28px; border-top:1px solid var(--line); }
+  main > section:first-of-type, #focus + section { border-top:0; padding-top:4px; }
+  section h2 { font-size:clamp(22px, 4vw, 27px); font-weight:800; letter-spacing:-0.015em; margin:0 0 6px; display:flex; align-items:center; gap:10px; text-wrap:balance; }
+  section h2::before { content:""; flex:none; width:5px; height:1.05em; border-radius:3px; background:linear-gradient(180deg, var(--bull) 0 50%, var(--bear) 50% 100%); }
+  section .hint { color:var(--muted); margin:0 0 16px 15px; font-size:14.5px; line-height:1.45; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; box-shadow: 0 1px 3px rgba(0,0,0,.35); cursor:pointer; transition: box-shadow .15s, transform .15s; }
   .card:not(.big):active { transform: scale(0.97); transition-duration: 160ms; }
   .card.big { cursor:default; max-width:620px; margin:0 auto; }
   .top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
@@ -41,89 +60,110 @@
   .tug .bull { background:var(--bull); } .tug .bear { background:var(--bear); }
   .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
   .tug .l { left:10px; } .tug .rr { right:10px; }
-  .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:#fff; }
+  .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:var(--card); }
   .card.big .tug .bull, .card.big .tug .bear { transition: width 350ms var(--ease-out); }
   .card.big .tug .knot { transition: left 350ms var(--ease-out); }
   .mini { display:grid; grid-template-columns: 96px 1fr 128px; gap:8px; align-items:center; font-size:13px; margin-top:7px; }
   .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
   .mini .pc { font-size:12px; white-space:nowrap; font-variant-numeric: tabular-nums; display:grid; grid-template-columns: 1fr auto 1fr; gap:4px; }
-  .mini .pc .gb { text-align:right; } .mini .pc .gb { color:var(--bull); font-weight:600; } .mini .pc .rb { color:var(--bear); font-weight:600; }
+  .mini .pc .gb { text-align:right; } .mini .pc .gb { color:var(--bull-t); font-weight:600; } .mini .pc .rb { color:var(--bear-t); font-weight:600; }
   details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; display:inline-block; padding:6px 10px 6px 0; }
-  :focus-visible { outline:3px solid #2563eb; outline-offset:2px; }
+  :focus-visible { outline:3px solid #60a5fa; outline-offset:2px; }
   .card:focus-visible { outline-offset:3px; }
   details.more::details-content { opacity:0; block-size:0; overflow:hidden;
     transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
   details.more[open]::details-content { opacity:1; block-size:auto; }
-  .why { font-size:13px; color:#374151; margin-top:10px; line-height:1.45; }
+  .why { font-size:13px; color:var(--ink2); margin-top:10px; line-height:1.45; }
   .why b { color:var(--ink); }
   .chips { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 0; }
   .chip-f { font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid; font-family:inherit; cursor:pointer; min-height:28px; }
   .chip-f[aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
-  .flagnote { font-size:13px; color:#374151; margin-top:6px; }
-  .chartbox { margin-top:12px; border-top:1px solid var(--line); padding-top:12px; }
+  .flagnote { font-size:13px; color:var(--ink2); margin-top:6px; }
+  .tv { margin:2px 0 8px; min-height:81px; }
+  .tv .tradingview-widget-container { position:relative; height:auto !important; }
+  .tv iframe { color-scheme: normal; } /* match the frame's own scheme so its transparent background isn't painted white */
+  /* TradingView's required credit, tucked into the widget's bottom-right corner instead of its own row */
+  .tv .tradingview-widget-copyright { position:static !important; margin:0 !important; padding:0 10px 0 0 !important; font-size:10px !important; line-height:12px !important; height:12px; text-align:right !important; color:var(--muted); }
+  .tv .tradingview-widget-copyright * { font-size:10px !important; line-height:12px !important; }
+  .tv .tradingview-widget-copyright a { color:var(--muted); }
+  .chartbox { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; min-height:320px; }
   .ctabs, .ctools span { display:flex; gap:6px; flex-wrap:wrap; }
   .ctools { display:flex; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap; }
-  .ctabs button, .ctools button { font:inherit; font-size:13px; font-weight:600; padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; }
-  .ctabs button[aria-selected="true"], .ctools button[aria-pressed="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .ctabs button, .ctools button { font:inherit; font-size:13.5px; font-weight:650; min-height:38px; padding:8px 15px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; transition: background 150ms, border-color 150ms, transform 120ms var(--ease-out); }
+  .ctabs button[aria-selected="true"], .ctools button[aria-pressed="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
   .ctitle { font-size:14px; font-weight:700; margin:10px 0 4px; }
   .chart { height:260px; }
   .cnote { color:var(--muted); font-size:12px; margin:8px 0 0; }
   .events { list-style:none; padding:0; margin:8px 0 0; font-size:13px; }
   .events li { padding:5px 0; border-top:1px solid var(--line); }
   .events .d { color:var(--muted); font-variant-numeric:tabular-nums; margin-right:6px; }
-  .pro { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .pro { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   .pro .who { font-size:19px; font-weight:800; }
   .pro .sub { color:var(--muted); font-size:14px; margin:2px 0 10px; }
   .pro ul { list-style:none; padding:0; margin:0; }
   .pro li { display:flex; gap:8px; align-items:baseline; padding:7px 0; border-top:1px solid var(--line); font-size:15px; }
   .pro li .act { font-weight:700; min-width:96px; }
-  .pro li.up .act { color:var(--bull); } .pro li.dn .act { color:var(--bear); }
+  .pro li.up .act { color:var(--bull-t); } .pro li.dn .act { color:var(--bear-t); }
   .pro li .w { margin-left:auto; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .pro .tkb { font:inherit; font-weight:700; background:none; border:0; padding:0; color:var(--ink); text-decoration:underline; cursor:pointer; }
   .pro .nm2 { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .pro .foot { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; color:var(--muted); font-size:13px; }
-  .pro .foot button { font:inherit; font-weight:600; padding:9px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; white-space:nowrap; }
+  .pro .foot button { font:inherit; font-weight:700; min-height:42px; padding:9px 18px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; white-space:nowrap; transition: background 150ms, border-color 150ms, transform 120ms var(--ease-out); }
   .flagnote:empty { display:none; }
-  .chip-f.bull { color:var(--bull); border-color:#86efac; background:#f0fdf4; }
-  .chip-f.bear { color:var(--bear); border-color:#fca5a5; background:#fef2f2; }
-  .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
+  .chip-f.bull { color:var(--bull-t); border-color:rgba(74,222,128,.35); background:rgba(34,197,94,.10); }
+  .chip-f.bear { color:var(--bear-t); border-color:rgba(248,113,113,.35); background:rgba(239,68,68,.10); }
+  .chip-f.mixed { color:#fbbf24; border-color:rgba(251,191,36,.35); background:rgba(251,191,36,.10); }
   .chg { font-size:13px; font-weight:600; margin-left:6px; }
-  .chg.up { color:var(--bull); } .chg.dn { color:var(--bear); } .chg.flat { color:var(--muted); }
+  .chg.up { color:var(--bull-t); } .chg.dn { color:var(--bear-t); } .chg.flat { color:var(--muted); }
   .pull { display:grid; grid-template-columns: 104px 70px 1fr 70px 30px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
   .pull .v.dn { text-align:right; }
   .pull.legend { margin-top:10px; color:var(--muted); font-size:11px; }
   .pull.legend .lb { text-align:right; } .pull.legend .rb2 { text-align:left; }
-  .pull .track { position:relative; height:10px; background:#f1f1f1; border-radius:999px; }
+  .pull .track { position:relative; height:10px; background:var(--track); border-radius:999px; }
   .pull .track::after { content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#9ca3af; border-radius:1px; }
   .pull .g, .pull .r { position:absolute; top:0; bottom:0; transition: width 350ms var(--ease-out); }
   .pull .g { left:50%; background:var(--bull); border-radius:0 999px 999px 0; }
   .pull .r { right:50%; background:var(--bear); border-radius:999px 0 0 999px; }
   .pull .v { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .pull .v.up { color:var(--bull); } .pull .v.dn { color:var(--bear); } .pull .v.flat { color:var(--muted); }
+  .pull .v.up { color:var(--bull-t); } .pull .v.dn { color:var(--bear-t); } .pull .v.flat { color:var(--muted); }
   @media (prefers-reduced-motion: reduce) { .pull .g, .pull .r { transition:none; } }
   @media (max-width: 480px) { .pull { grid-template-columns: 80px 36px 1fr 36px 24px; gap:5px; font-size:12.5px; } .pull .w { display:none; } }
+  @media (max-width: 480px) { .search .chip .lbl { display:none; } .search .chip { padding:11px 13px; } .search input { font-size:16px; } }
+  @media (max-width: 480px) { .ctabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .ctabs button { padding:8px 10px; } }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
-  .mchg.up { color:var(--bull); } .mchg.dn { color:var(--bear); }
+  .mchg.up { color:var(--bull-t); } .mchg.dn { color:var(--bear-t); }
   .top .tk { display:flex; align-items:center; gap:4px; }
   .star { background:none; border:0; font-size:20px; line-height:1; color:#9ca3af; cursor:pointer; padding:4px 6px; margin:-4px 0; min-width:32px; min-height:32px; font-family:inherit; }
-  .star[aria-pressed="true"] { color:#d97706; }
-  .actions { display:flex; gap:8px; margin-top:10px; }
-  .actions button { font-size:13px; font-weight:600; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; }
-  .tabs { display:flex; gap:6px; margin:0 0 12px; }
-  .tabs button { font-size:14px; font-weight:600; padding:7px 14px; border-radius:999px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer; font-family:inherit; }
-  .tabs button[aria-selected="true"] { background:var(--ink); color:#fff; border-color:var(--ink); }
-  .hl a { color:inherit; } .hl.up { color:var(--bull); } .hl.dn { color:var(--bear); }
+  .star[aria-pressed="true"] { color:#fbbf24; }
+  .actions { display:flex; gap:10px; margin-top:14px; align-items:center; }
+  .copied { font-size:13px; font-weight:600; color:var(--bull-t); opacity:0; transition: opacity 200ms var(--ease-out); }
+  .copied.on { opacity:1; }
+  .sharebtn { display:inline-flex !important; align-items:center; gap:7px; background:linear-gradient(90deg, var(--bull), var(--bear)) !important; color:#fff !important; border:0 !important; padding:10px 16px !important; font-size:14px !important; box-shadow:0 2px 6px rgba(0,0,0,.15); transition: transform 160ms var(--ease-out); }
+  .sharebtn:active { transform: scale(0.97); }
+  .sub3 { font-size:14px; margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
+  .actions button { font-size:13px; font-weight:600; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card2); color:var(--ink); cursor:pointer; font-family:inherit; }
+  .tabs { display:flex; gap:8px; margin:0 0 16px 15px; }
+  .tabs button { font-size:14.5px; font-weight:700; min-height:42px; padding:9px 18px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; font-family:inherit; transition: background 150ms, border-color 150ms, transform 120ms var(--ease-out); }
+  .tabs button[aria-selected="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+  #tab-bulls[aria-selected="true"] { background:var(--bull); border-color:var(--bull); color:#fff; }
+  #tab-bears[aria-selected="true"] { background:var(--bear); border-color:var(--bear); color:#fff; }
+  .tabs button:active, .ctabs button:active, .ctools button:active, .pro .foot button:active, .search button:active { transform:scale(0.97); }
+  @media (hover:hover) and (pointer:fine) {
+    .tabs button:not([aria-selected="true"]):hover, .ctabs button:not([aria-selected="true"]):hover,
+    .ctools button:not([aria-pressed="true"]):hover, .pro .foot button:hover { background:#2a3140; border-color:var(--muted); }
+  }
+  a { color:#93c5fd; } .hl a { color:inherit; } .hl.up { color:var(--bull-t); } .hl.dn { color:var(--bear-t); }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
   .wobble { animation: fadein .3s var(--ease-out); }
   @media (hover: hover) and (pointer: fine) {
-    .card:not(.big):hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(0,0,0,.08); }
+    .card:not(.big):hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
   }
   @media (prefers-reduced-motion: reduce) {
     .card.big .tug .bull, .card.big .tug .bear, .card.big .tug .knot { transition: none; }
     .card.big .tug { animation: fadein 150ms ease-out; }
-    .search button:active, .chip:active, .card:not(.big):active { transform: none; }
+    .search button:active, .chip:active, .card:not(.big):active, .tabs button:active, .ctabs button:active, .ctools button:active, .pro .foot button:active { transform: none; }
     details.more::details-content { transition: opacity 200ms, content-visibility 200ms allow-discrete; block-size:auto; }
     .card:not(.big):hover { transform: none; }
   }
@@ -132,18 +172,21 @@
 <body>
 <header>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
-  <p class="sub">Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday. <span id="date"></span></p>
+  <p class="sub">Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.</p>
+  <p class="stamp" id="date" hidden></p>
 </header>
-<main>
-  <div id="market"></div>
+<div class="searchbar">
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
-    <input id="q" aria-label="Ticker symbol" placeholder="Search a ticker, e.g. AAPL" autocomplete="off" list="tickers">
+    <input id="q" aria-label="Ticker symbol" placeholder="Ticker, e.g. AAPL" autocomplete="off" list="tickers">
     <button type="submit">Go</button>
-    <button type="button" class="chip" title="Show a random ticker" onclick="spin()">Surprise me</button>
+    <button type="button" class="chip" aria-label="Show a random ticker" onclick="spin()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span class="lbl">Surprise me</span></button>
   </form>
+</div>
+<main>
   <datalist id="tickers"></datalist>
   <div id="msg" aria-live="polite"></div>
   <div id="focus"></div>
+  <div id="market"></div>
 
   <section id="sec-mine" hidden><h2>My stocks</h2><p class="hint">Saved on this device. Tap ☆ on any stock to add or remove it.</p><div class="grid" id="mine"></div></section>
   <section id="sec-moves" hidden><h2>Biggest moves</h2><p class="hint" id="moves-hint"></p><div class="grid" id="moves"></div></section>
@@ -185,7 +228,7 @@ function tug(p) {
 function moved(r, k) {
   const c = (r.moved || {})[k];
   if (!c || !DATA.prev_date) return "";
-  return `<span class="mchg ${c > 0 ? "up" : "dn"}" title="vs ${DATA.prev_date}" aria-label="${c > 0 ? "up" : "down"} ${Math.abs(c)} since ${DATA.prev_date}">${c > 0 ? "▲" : "▼"}${Math.abs(c)}</span>`;
+  return `<span class="mchg ${c > 0 ? "up" : "dn"}" title="Change since ${niceDay(DATA.prev_date)}" aria-label="${c > 0 ? "up" : "down"} ${Math.abs(c)} since ${niceDay(DATA.prev_date)}">${c > 0 ? "▲" : "▼"}${Math.abs(c)}</span>`;
 }
 // one source as a bar growing from the middle: right/green = pulling bullish, left/red = pulling bearish
 function pull(label, p, extra = "") {
@@ -197,10 +240,15 @@ function pull(label, p, extra = "") {
     + (p > 50 ? `<div class="g" style="width:${p - 50}%"></div>` : p < 50 ? `<div class="r" style="width:${50 - p}%"></div>` : "")
     + `</div><div class="v ${p > 50 ? "up" : "flat"}">${p >= 50 ? txt : ""}</div><div>${extra}</div></div>`;
 }
-const pullLegend = `<div class="pull legend" aria-hidden="true"><div></div><div class="lb">◀ bear</div><div></div><div class="rb2">bull ▶</div><div></div></div>`;
+// "2026-12-16" -> "Wed, Dec 16" (short: "Dec 16")
+function niceDay(iso, short) {
+  if (!iso) return "";
+  const d = new Date(iso + "T12:00:00Z");
+  return d.toLocaleDateString("en-US", short ? { month: "short", day: "numeric", timeZone: "UTC" } : { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+}
 function minis(r) {
   const rows = Object.entries(DATA.components).map(([k, label]) => r.scores[k] == null ? "" : pull(label, r.scores[k], moved(r, k))).join("");
-  return rows ? pullLegend + rows : "";
+  return rows || "";
 }
 
 function why(r) {
@@ -261,7 +309,7 @@ function why(r) {
 function change(r) {
   if (r.change == null || !DATA.prev_date) return "";
   const c = r.change, cls = c > 0 ? "up" : c < 0 ? "dn" : "flat";
-  return `<span class="chg ${cls}" title="vs ${DATA.prev_date}">${c > 0 ? "▲ +" + c : c < 0 ? "▼ " + c : "• 0"} since ${DATA.prev_date.slice(5)}</span>`;
+  return `<span class="chg ${cls}" title="vs ${DATA.prev_date}">${c > 0 ? "▲ +" + c : c < 0 ? "▼ " + c : "• 0"} since ${niceDay(DATA.prev_date, true)}</span>`;
 }
 
 function chips(r) {
@@ -306,7 +354,11 @@ async function share(t) {
   const text = `${t} reads ${mood(r.scores.overall).toLowerCase()} (${r.scores.overall}% bull) on Bull vs Bear`;
   try {
     if (navigator.share) await navigator.share({ title: "Bull vs Bear", text, url });
-    else { await navigator.clipboard.writeText(url); $("msg").textContent = "Link copied."; }
+    else {
+      await navigator.clipboard.writeText(url);
+      const n = document.querySelector("#focus .copied");
+      if (n) { n.textContent = "✓ Link copied"; n.classList.add("on"); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove("on"), 2500); }
+    }
   } catch (e) {}
 }
 
@@ -343,15 +395,15 @@ function loadLib() {
     document.head.appendChild(el);
   }));
 }
-async function openChart(t, btn) {
-  const box = btn.closest(".card").querySelector(".chartbox");
-  const open = !box.hidden;
-  box.hidden = open; btn.setAttribute("aria-expanded", !open);
-  if (open) return;
+async function loadChart(t, box) {
+  if (!box) return;
   box.innerHTML = `<p class="cnote">Loading chart…</p>`;
   try {
     const [, data] = await Promise.all([loadLib(), fetch(`series/${t}.json`).then(r => r.ok ? r.json() : { r: [], e: [] })]);
     Object.assign(cs, { t, data, box });
+    // start on the Overall chart, or on the one with the most history while Overall is still filling in
+    const n = k => new Set(data.r.filter(x => x[SERIES[k][0]] != null).map(x => nyDay.format(new Date(x[0] * 1000)))).size;
+    cs.kind = n("overall") >= 5 ? "overall" : Object.keys(SERIES).sort((a, b) => n(b) - n(a))[0];
     box.innerHTML = `<div class="ctabs" role="tablist">${Object.entries(SERIES).map(([k, v]) =>
         `<button type="button" role="tab" data-k="${k}" onclick="setChart({kind:'${k}'})">${v[2].replace(" sentiment", "")}</button>`).join("")}</div>
       <div class="ctitle"></div><div class="chart"></div>
@@ -400,8 +452,8 @@ function drawChart() {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const bull = css("--bull") || "#16a34a", bear = css("--bear") || "#dc2626";
   chart = L.createChart(el, {
-    autoSize: true, layout: { background: { color: "#ffffff" }, textColor: "#6b7280", fontFamily: getComputedStyle(document.body).fontFamily },
-    grid: { vertLines: { visible: false }, horzLines: { color: "#f1f1f1" } },
+    autoSize: true, layout: { background: { color: "#161a22" }, textColor: "#9ca3af", fontFamily: getComputedStyle(document.body).fontFamily },
+    grid: { vertLines: { visible: false }, horzLines: { color: "#232833" } },
     rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.06, bottom: 0.06 } }, leftPriceScale: { borderVisible: false },
     timeScale: { borderVisible: false }, crosshair: { mode: L.CrosshairMode.Magnet },
     handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
@@ -431,7 +483,7 @@ function drawChart() {
     });
   }
   if (cs.vol) {
-    const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false, color: "#d1d5db" });
+    const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, lastValueVisible: false, priceLineVisible: false, color: "#3a4150" });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.8, bottom: 0 } });
     v.setData(ds.filter(d => d.vol != null).map(d => ({ time: d.time, value: d.vol })));
   }
@@ -455,17 +507,31 @@ function drawChart() {
     `<li><span class="d">${e[0]}</span><span style="color:${MK[e[1]] || "#6b7280"}">●</span> ${esc(e[2])}</li>`).join("");
   chart.timeScale().fitContent();
   const first = ds[0].time;
-  note.textContent = (ds.length < 10 ? `Recording started ${first}; the chart fills in day by day. ` : "")
+  note.textContent = (ds.length < 10 ? `Recording started ${niceDay(first, true)}; the chart fills in day by day. `
+      : cs.kind !== "short" && first < "2026-12-16" ? "Days before Dec 16 are rebuilt from past headlines, posts and filings. " : "")
     + "Each candle is one trading day, opening where the day before closed" + (cs.kind === "short" ? " (one reading a day, after the close). " : ". ")
     + "0% = all bearish, 100% = all bullish. Not the stock price" + (pdata.length >= 2 ? " (that's the thin grey line)." : ".");
+}
+
+// ---- stock price: TradingView's free Symbol Info widget (delayed quotes; their script loads only when a stock is opened)
+function priceWidget(el, t) {
+  if (!el) return;
+  el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>`
+    + `<div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">${esc(t)} price by TradingView</a></div></div>`;
+  const sc = document.createElement("script");
+  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js";
+  sc.async = true;
+  sc.textContent = JSON.stringify({ symbol: t.replace("-", "."), width: "100%", locale: "en", colorTheme: "dark", isTransparent: true });
+  el.firstElementChild.appendChild(sc);
 }
 
 function card(r, big) {
   return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
     <div class="top"><div class="tk">${esc(r.ticker)}${star(r)}</div><div class="nm">${esc(r.name)}</div></div>
-    <div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
-    ${big ? minis(r) + `<details class="more"><summary>Details</summary><div class="why">${why(r)}</div></details>`
-      + `<div class="actions"><button type="button" aria-expanded="false" onclick="openChart('${r.ticker}', this)">Chart</button><button type="button" onclick="share('${r.ticker}')">Share</button></div><div class="chartbox" hidden></div>` : ""}</div>`;
+    ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}</div>${tug(r.scores.overall)}${chips(r)}
+    ${big ? minis(r) + `<div class="chartbox"></div>`
+      + `<h3 class="sub3">What's behind it</h3><div class="why">${why(r)}</div>`
+      + `<div class="actions"><button type="button" class="sharebtn" onclick="share('${r.ticker}')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share ${esc(r.ticker)}</button><span class="copied" role="status" aria-live="polite"></span></div>` : ""}</div>`;
 }
 
 function show(q) {
@@ -477,6 +543,8 @@ function show(q) {
   $("focus").innerHTML = card(r, true);
   const big = $("focus").firstElementChild;
   big.classList.add("wobble");
+  priceWidget(big.querySelector(".tv"), t);
+  loadChart(t, big.querySelector(".chartbox"));
   // tug-of-war: draw the big bar even at 50/50, then let it slide to the real split (labels stay put)
   const v = r.scores.overall ?? 50, g = big.querySelector(".tug .bull"), b = big.querySelector(".tug .bear"), k = big.querySelector(".tug .knot");
   g.style.width = b.style.width = "50%"; k.style.left = "calc(50% - 2px)";
@@ -485,7 +553,7 @@ function show(q) {
   }));
   history.replaceState(null, "", "#" + t);
   // bring the search box and the opened stock into view (not the page top, where the market panel sits)
-  const y = document.querySelector(".search").getBoundingClientRect().top + scrollY - 8;
+  const y = $("focus").getBoundingClientRect().top + scrollY - document.querySelector(".searchbar").offsetHeight - 12;
   window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
 }
 
@@ -516,17 +584,19 @@ function marketPanel() {
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
     if (h.length) f.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>`).join("<br>"));
   }
-  return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div><div class="nm">${m.spx ? "as of " + esc(m.spx.date) : ""}</div></div>
-    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows ? pullLegend + rows : ""}
+  return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div>${m.spx ? `<span class="mstamp" title="Market data from the ${esc(m.spx.date)} close">${niceDay(m.spx.date, true)} close</span>` : ""}</div>
+    <div class="lvl">${esc(mood.label)}</div>${tug(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows || ""}
     <details class="more"><summary>Details</summary><div class="why">${f.join("<br>")}</div></details></div>`;
 }
 
 function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
 
+addEventListener("scroll", () => document.querySelector(".searchbar").classList.toggle("stuck", scrollY > 140), { passive: true });
+
 if (!rows.length) {
   $("msg").textContent = "No data yet. Run the nightly build.";
 } else {
-  $("date").textContent = `Updated ${DATA.date}.`;
+  $("date").textContent = `Updated ${niceDay(DATA.date)}`; $("date").hidden = false;
   $("market").innerHTML = marketPanel();
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
@@ -535,7 +605,7 @@ if (!rows.length) {
   const moves = rows.filter(r => r.change != null && Math.abs(r.change) >= 3).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 3);
   if (moves.length && DATA.prev_date) {
     $("sec-moves").hidden = false;
-    $("moves-hint").textContent = `Biggest swings in the bar since ${DATA.prev_date}.`;
+    $("moves-hint").innerHTML = `Biggest swings in the bar since <span class="when">${niceDay(DATA.prev_date)}</span>`;
     fill("moves", moves);
   }
   const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5 };

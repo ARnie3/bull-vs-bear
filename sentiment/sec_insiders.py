@@ -58,11 +58,12 @@ def _parse(xml_bytes):
     return dict(v=PARSER_VERSION, owner=owner, title=title, planned=planned, trades=trades)
 
 
-def fetch(tickers, days=90, log=print):
+def fetch(tickers, days=90, log=print, as_of=None):
     """Return {ticker: summary} for tickers known to the SEC. Filings are cached forever (they never change)."""
     ua = sec_user_agent()
     tmap = ticker_map()
-    since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    since = ((as_of or dt.date.today()) - dt.timedelta(days=days)).isoformat()
+    until = (as_of or dt.date.today()).isoformat()
     out = {}
     for n, tk in enumerate(tickers, 1):
         if tk not in tmap:
@@ -91,7 +92,7 @@ def fetch(tickers, days=90, log=print):
                 with open(fn, "w", encoding="utf-8") as f:
                     json.dump(p, f)
             for tr in p["trades"]:
-                if tr["date"] < since:
+                if tr["date"] < since or tr["date"] > until:
                     continue
                 book = buys if tr["code"] == "P" else (planned if p.get("planned") else sells)
                 b = book.setdefault(p["owner"], dict(owner=p["owner"], title=p["title"], value=0.0, last=""))

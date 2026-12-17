@@ -45,25 +45,30 @@ def headlines(ticker):
     return cached_json(f"news/{ticker}.json", pull, max_age_hours=6)
 
 
+def summarize(hs):
+    """Score a list of headlines {title, date, link} -> dict(n, pos, neg, avg, top_pos, top_neg)."""
+    sia = _analyzer()
+    for h in hs:
+        h["score"] = round(sia.polarity_scores(h["title"])["compound"], 2)
+    pos = [h for h in hs if h["score"] >= 0.2]
+    neg = [h for h in hs if h["score"] <= -0.2]
+    return dict(n=len(hs), pos=len(pos), neg=len(neg),
+                avg=round(sum(h["score"] for h in hs) / len(hs), 3),
+                top_pos=sorted(pos, key=lambda h: -h["score"])[:2],
+                top_neg=sorted(neg, key=lambda h: h["score"])[:2])
+
+
 def fetch(tickers, days=7, log=print):
     """{ticker: dict(n, pos, neg, avg, top_pos, top_neg)} from headlines in the last `days` days."""
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
-    sia, out = _analyzer(), {}
+    out = {}
     for n, t in enumerate(tickers, 1):
         try:
             hs = [h for h in headlines(t) if not h["date"] or h["date"] >= since]
         except Exception as e:
             log(f"  {t}: news failed ({e})"); continue
-        for h in hs:
-            h["score"] = round(sia.polarity_scores(h["title"])["compound"], 2)
-        if not hs:
-            continue
-        pos = [h for h in hs if h["score"] >= 0.2]
-        neg = [h for h in hs if h["score"] <= -0.2]
-        out[t] = dict(n=len(hs), pos=len(pos), neg=len(neg),
-                      avg=round(sum(h["score"] for h in hs) / len(hs), 3),
-                      top_pos=sorted(pos, key=lambda h: -h["score"])[:2],
-                      top_neg=sorted(neg, key=lambda h: h["score"])[:2])
+        if hs:
+            out[t] = summarize(hs)
         if n % 50 == 0:
             log(f"  news: {n}/{len(tickers)} tickers")
     return out
