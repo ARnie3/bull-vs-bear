@@ -90,9 +90,10 @@
   .chip-f.mixed { color:#92400e; border-color:#fcd34d; background:#fffbeb; }
   .chg { font-size:13px; font-weight:600; margin-left:6px; }
   .chg.up { color:var(--bull); } .chg.dn { color:var(--bear); } .chg.flat { color:var(--muted); }
-  .pull { display:grid; grid-template-columns: 104px 1fr 76px 30px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
+  .pull { display:grid; grid-template-columns: 104px 70px 1fr 70px 30px; gap:8px; align-items:center; font-size:13px; margin-top:8px; }
+  .pull .v.dn { text-align:right; }
   .pull.legend { margin-top:10px; color:var(--muted); font-size:11px; }
-  .pull.legend .ends { display:flex; justify-content:space-between; }
+  .pull.legend .lb { text-align:right; } .pull.legend .rb2 { text-align:left; }
   .pull .track { position:relative; height:10px; background:#f1f1f1; border-radius:999px; }
   .pull .track::after { content:""; position:absolute; left:50%; top:-3px; bottom:-3px; width:2px; margin-left:-1px; background:#9ca3af; border-radius:1px; }
   .pull .g, .pull .r { position:absolute; top:0; bottom:0; transition: width 350ms var(--ease-out); }
@@ -101,7 +102,7 @@
   .pull .v { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
   .pull .v.up { color:var(--bull); } .pull .v.dn { color:var(--bear); } .pull .v.flat { color:var(--muted); }
   @media (prefers-reduced-motion: reduce) { .pull .g, .pull .r { transition:none; } }
-  @media (max-width: 480px) { .pull { grid-template-columns: 82px 1fr 64px 24px; gap:6px; font-size:12.5px; } }
+  @media (max-width: 480px) { .pull { grid-template-columns: 80px 36px 1fr 36px 24px; gap:5px; font-size:12.5px; } .pull .w { display:none; } }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mchg.up { color:var(--bull); } .mchg.dn { color:var(--bear); }
   .top .tk { display:flex; align-items:center; gap:4px; }
@@ -189,13 +190,14 @@ function moved(r, k) {
 // one source as a bar growing from the middle: right/green = pulling bullish, left/red = pulling bearish
 function pull(label, p, extra = "") {
   const side = p > 50 ? "up" : p < 50 ? "dn" : "flat";
-  const txt = p > 50 ? `${p}% bull` : p < 50 ? `${100 - p}% bear` : "50/50";
+  const txt = p > 50 ? `${p}%<span class="w"> bull</span>` : p < 50 ? `${100 - p}%<span class="w"> bear</span>` : "50/50";
   return `<div class="pull"><div>${label}</div>`
+    + `<div class="v dn">${p < 50 ? txt : ""}</div>`
     + `<div class="track" role="img" aria-label="${label}: ${p}% bullish">`
     + (p > 50 ? `<div class="g" style="width:${p - 50}%"></div>` : p < 50 ? `<div class="r" style="width:${50 - p}%"></div>` : "")
-    + `</div><div class="v ${side}">${txt}</div><div>${extra}</div></div>`;
+    + `</div><div class="v ${p > 50 ? "up" : "flat"}">${p >= 50 ? txt : ""}</div><div>${extra}</div></div>`;
 }
-const pullLegend = `<div class="pull legend" aria-hidden="true"><div></div><div class="ends"><span>◀ bear</span><span>bull ▶</span></div><div></div><div></div></div>`;
+const pullLegend = `<div class="pull legend" aria-hidden="true"><div></div><div class="lb">◀ bear</div><div></div><div class="rb2">bull ▶</div><div></div></div>`;
 function minis(r) {
   const rows = Object.entries(DATA.components).map(([k, label]) => r.scores[k] == null ? "" : pull(label, r.scores[k], moved(r, k))).join("");
   return rows ? pullLegend + rows : "";
