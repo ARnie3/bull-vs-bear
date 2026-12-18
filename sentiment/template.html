@@ -650,7 +650,9 @@ function chartDays(col, vcol) {
   for (const x of cs.data.r) {
     if (x[col] == null) continue;
     const d = nyDay.format(new Date(x[0] * 1000)), e = m.get(d) || { time: d, vals: [], vol: null };
-    e.vals.push(x[col]); if (x[vcol] != null) e.vol = x[vcol];
+    // volume: that day's headlines (News), posts (Social), short-sale volume, or headlines + posts (Overall)
+    const v = cs.kind === "overall" ? (x[5] == null && x[6] == null ? null : (x[5] || 0) + (x[6] || 0)) : x[vcol];
+    e.vals.push(x[col]); if (v != null) e.vol = v;
     m.set(d, e);
   }
   // each day opens where the previous day closed, so every candle has a body and they join up

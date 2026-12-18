@@ -99,7 +99,8 @@ def run_news(days):
             win = sorted((h for h in hs if lo <= h["date"] <= d.isoformat() and rel(h["title"])), key=lambda h: h["date"], reverse=True)[:20]
             if win:
                 x = news.summarize([dict(h) for h in win])
-                out[d.isoformat()] = [news_pct(x), x["n"]]
+                n_day = sum(h["date"] == d.isoformat() and rel(h["title"]) for h in hs)  # the chart's daily volume
+                out[d.isoformat()] = [news_pct(x), n_day]
         _save("news", t, out)
         if n % 25 == 0:
             log(f"news {n}/{len(ts)}")

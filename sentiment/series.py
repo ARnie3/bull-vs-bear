@@ -104,7 +104,7 @@ def record(rows, prices, full, short_vol=None, log=print):
         d = _load(t)
         d["r"].append([now, s.get("overall"), s.get("news"), s.get("social"),
                        s.get("short") if full else None,
-                       nw.get("n"), (rd.get("comments") or 0) + (bs.get("n") or 0) or None,
+                       nw.get("n_day", nw.get("n")), (rd.get("comments") or 0) + (bs.get("n") or 0) or None,
                        (short_vol or {}).get(t) if full else None, prices.get(t)])
         if full:
             seen = {(e[0], e[2]) for e in d["e"]}

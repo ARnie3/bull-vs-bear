@@ -93,6 +93,7 @@ def fetch(tickers, days=7, log=print, names=None):
     With names ({ticker: company name}), only headlines that name the company count: a ticker's feed
     also carries general market stories ("3 reasons to claim Social Security at 62" under NVDA)."""
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
+    today = dt.date.today().isoformat()
     out = {}
     for n, t in enumerate(tickers, 1):
         try:
@@ -103,7 +104,7 @@ def fetch(tickers, days=7, log=print, names=None):
         except Exception as e:
             log(f"  {t}: news failed ({e})"); continue
         if hs:
-            out[t] = summarize(hs)
+            out[t] = dict(summarize(hs), n_day=sum(h["date"] == today for h in hs))  # n_day: the chart's daily volume
         if n % 50 == 0:
             log(f"  news: {n}/{len(tickers)} tickers")
     return out
