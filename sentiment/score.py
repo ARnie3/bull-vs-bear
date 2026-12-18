@@ -191,8 +191,8 @@ def _vs(act, est, money=False):
 
 
 def earnings_flags(e, s, loud):
-    """Before results: 'Earnings soon', or 'Earnings hype' when the mood is already very bullish or Reddit is loud.
-    After: 'Just reported' for 3 days, with how results compared with forecasts."""
+    """Before results: 'Earnings coming up', or 'Earnings hype' when the mood is already very bullish or Reddit is loud.
+    After: 'Earnings just out' for 3 days, with how results compared with forecasts."""
     if not e:
         return []
     when = _day(e["date"]) + WHEN.get(e["hour"], "")
@@ -201,17 +201,17 @@ def earnings_flags(e, s, loud):
         o = s.get("overall")
         if (o is not None and o >= 65) or (loud and (s.get("attention") or 0) >= 70):
             mood = f"the mood is already bullish ({o}%)" if o is not None and o >= 65 else "Reddit is buzzing about it"
-            return [dict(kind="bear", label="Earnings hype", why=f"Reports earnings {when}, and {mood}. "
+            return [dict(kind="bear", label="Earnings hype", why=f"New quarterly results are due {when}, and {mood}. "
                          "When hopes run high, even good results can send a stock down.")]
-        return [dict(kind="mixed", label="Earnings soon", why=f"Reports earnings {when}. "
+        return [dict(kind="mixed", label="Earnings coming up", why=f"New quarterly results are due {when}. "
                      "Prices often jump or drop on results, and the mood can flip overnight.")]
     if reported and e["days"] >= -3:
         res = []
         if e["eps_act"] is not None and e["eps_est"]:
-            res.append("earnings " + _vs(e["eps_act"], e["eps_est"]))
+            res.append("profit was " + _vs(e["eps_act"], e["eps_est"]))
         if e["rev_act"] and e["rev_est"]:
-            res.append("revenue " + _vs(e["rev_act"], e["rev_est"], money=True))
-        return [dict(kind="mixed", label="Just reported", why=f"Reported {when}" + (": " + ", ".join(res) if res else "")
+            res.append("sales were " + _vs(e["rev_act"], e["rev_est"], money=True))
+        return [dict(kind="mixed", label="Earnings just out", why=f"New quarterly results came out {when}" + (": " + " and ".join(res) if res else "")
                      + ". News and social readings may still be catching up.")]
     return []
 

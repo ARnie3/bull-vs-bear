@@ -34,9 +34,20 @@
     --mk-insider:var(--green-700); --mk-activist:var(--violet-600); --mk-analysts:var(--blue-600); --mk-fund:var(--amber-600); --mk-congress:#6b7280;
     --ema-fast:var(--cyan-400); --ema-slow:var(--ink); }
   * { box-sizing: border-box; }
-  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); position:relative; isolation:isolate; }
   ::selection { background:rgba(74,222,128,.28); color:#fff; }
   html { scrollbar-color: var(--line2) var(--bg); }
+  /* the arena: two stage lights from the top corners, bull green on the left, bear red on the right.
+     Their reach follows today's market mood (--lean: 0 all bear .. 1 all bull, set from the data); cards stay solid. */
+  :root { --lean:.5; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+    background:
+      radial-gradient(ellipse calc(40% + 30% * var(--lean)) calc(34% + 24% * var(--lean)) at 0% -6%, rgb(21 128 61 / calc(.05 + .24 * var(--lean))), transparent 100%),
+      radial-gradient(ellipse calc(70% - 30% * var(--lean)) calc(58% - 24% * var(--lean)) at 100% -6%, rgb(220 38 38 / calc(.26 - .21 * var(--lean))), transparent 100%),
+      radial-gradient(ellipse 120% 70% at 50% 120%, rgb(0 0 0 / .45), transparent 70%),
+      var(--bg); }
+  body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.05; mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
   header { text-align:center; padding:12px 16px 4px; }
   /* logo lockup: the boxing emblem over the wordmark, a soft green/red glow behind, its cut-off bottom fading into the title */
   /* lockup: the title sits over the lower part of the emblem (their gloves and bodies), which fades behind it */
@@ -908,6 +919,8 @@ if (!rows.length) {
 } else {
   $("date").innerHTML = `<span>Updated <span class="when">${niceDay(DATA.date)}</span></span>`; $("date").hidden = false;
   $("market").innerHTML = marketPanel();
+  const mm = DATA.market && DATA.market.mood;  // the stage lights lean with the market
+  if (mm && mm.overall != null) document.documentElement.style.setProperty("--lean", Math.max(0, Math.min(1, (mm.overall - 20) / 60)).toFixed(2));
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
   renderMine();
@@ -919,7 +932,7 @@ if (!rows.length) {
     $("moves-hint").innerHTML = `Biggest swings in the bar since <span class="when">${niceDay(DATA.prev_date)}</span>`;
     fill("moves", moves);
   }
-  const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5, "Earnings hype": 6, "Just reported": 7 };
+  const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5, "Earnings hype": 6, "Earnings just out": 7 };
   fill("flagged", rows.filter(r => (r.flags || []).some(f => f.label in rank))
     .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 6));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
