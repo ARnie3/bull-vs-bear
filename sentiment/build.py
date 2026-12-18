@@ -6,9 +6,9 @@
 Output: site/index.html (open it directly, or host the folder for free on GitHub/Cloudflare Pages)
 and history/<date>.json (a daily snapshot, for checking later whether the bars meant anything).
 """
-import argparse, shutil, datetime as dt, json, os, re, sys
+import argparse, shutil, datetime as dt, json, os, re, sys, time
 import pandas as pd
-from . import apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
+from . import listings, apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
 from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
 from .common import ROOT, setting
 
@@ -66,7 +66,7 @@ def slim(r):
     """What the page actually shows; the full record stays in history/<date>.json."""
     n, bs, st, i = r["news"], r["bluesky"], r["stakes"], r["insiders"]
     return dict(
-        ticker=r["ticker"], name=r["name"], scores={k: v for k, v in r["scores"].items() if k != "attention"},
+        ticker=r["ticker"], ex=r.get("ex"), name=r["name"], scores={k: v for k, v in r["scores"].items() if k != "attention"},
         change=r["change"], moved=r.get("moved") or None, flags=r["flags"], reddit=r["reddit"],
         buzz=_pick(r["buzz"], "mentions", "mentions_24h_ago", "rank"),
         news=n and dict(n=n["n"], pos=n["pos"], neg=n["neg"],
@@ -100,8 +100,13 @@ def main():
     log("reddit buzz (ApeWisdom)...")
     buzz = apewisdom.fetch()
     skip = funds()
-    ranked = [t for t, _ in sorted(buzz.items(), key=lambda kv: kv[1]["rank"]) if t not in skip and t not in NOT_TICKERS]
-    universe = list(dict.fromkeys(ranked[:a.top] + watchlist() + ([] if a.no_sp500 else sp500.load())))
+    # only tickers that are trading on a US exchange today: the chatter lists keep stale and misread ones
+    # (RE is now EG, OG and BBBY were delisted, ...)
+    lst = listings.load(log)
+    live = lambda t: not lst or t in lst
+    ranked = [t for t, _ in sorted(buzz.items(), key=lambda kv: kv[1]["rank"])
+              if t not in skip and t not in NOT_TICKERS and live(t)]
+    universe = [t for t in dict.fromkeys(ranked[:a.top] + watchlist() + ([] if a.no_sp500 else sp500.load())) if live(t)]
     log(f"universe: {len(universe)} tickers")
 
     slow_file = os.path.join(ROOT, "cache", "slow.json")
@@ -161,22 +166,28 @@ def main():
                 pro_moves.setdefault(m["t"], []).append(dict(person=f["person"], act=m["act"], w=round(m["w"], 4),
                                                              filed=f["filed"], period=f["period"]))
 
-    today = dt.date.today().isoformat()
-    prev_day, prev = previous(today)
+    # the trading day in New York (a late manual run still belongs to that day), and the readings to compare against:
+    # each chart's previous close (what today's candle opens at), or the previous evening snapshot for the rest
+    today = series.ny_day(time.time())
+    prev_day, prev = previous(today, days=1)
+    close_days = {}
     rows = []
     for t in universe:
         raw = dict(insiders=ins.get(t), buzz=buzz.get(t), social=dict(reddit=dict(opinion=rdt.get(t), buzz=buzz.get(t)), bluesky=sky.get(t)), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)
-        ps = prev.get(t) or {}
+        pc = series.prev_close(t, today)
+        if pc:
+            close_days[pc["_day"]] = close_days.get(pc["_day"], 0) + 1
+        ps = {**(prev.get(t) or {}), **{k: v for k, v in pc.items() if k != "_day"}}
         p = ps.get("overall")
         # per-source moves since the same snapshot, only where both readings exist and it moved
         moved = {k: s[k] - ps[k] for k in COMPONENTS if s.get(k) is not None and ps.get(k) is not None and s[k] != ps[k]}
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
-        rows.append(dict(ticker=t, name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
+        rows.append(dict(ticker=t, ex=lst.get(t), name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
                          pros=sorted(pro_moves.get(t, []), key=lambda m: -m["w"]), congress=cong.get(t),
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],
@@ -184,6 +195,8 @@ def main():
                              n_buyers=len(raw["insiders"]["buyers"]), n_sellers=len(raw["insiders"]["sellers"]),
                              n_planned=len(raw["insiders"].get("planned_sellers", [])),
                              planned_value=raw["insiders"].get("planned_value", 0))))
+    if close_days:
+        prev_day = max(close_days, key=close_days.get)
     spot = [dict(person=f["person"], fund=f["fund"], period=f["period"], filed=f["filed"], value=f["value"],
                  count=f["count"], moves=[_pick(m, "t", "name", "act", "w") for m in f["moves"] if m["w"] >= 0.005][:6])
             for f in pros if any(m["w"] >= 0.005 for m in f["moves"])]

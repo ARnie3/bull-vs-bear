@@ -62,6 +62,37 @@ def events(r, today):
     return out
 
 
+NY = None
+
+
+def ny_day(ts):
+    """The New York trading date of a unix time; candles are grouped by this day on the page too."""
+    global NY
+    if NY is None:
+        from zoneinfo import ZoneInfo
+        NY = ZoneInfo("America/New_York")
+    return dt.datetime.fromtimestamp(ts, NY).date().isoformat()
+
+
+def prev_close(t, day):
+    """What each of the stock's candles opens at today: the last reading before New York date `day`,
+    per chart ({"overall": 53, "news": 50, ...}), plus "_day", the date of that reading."""
+    p = os.path.join(DIR, f"{t}.json")
+    if not os.path.exists(p):
+        return {}
+    with open(p, encoding="utf-8") as f:
+        rs = sorted(json.load(f).get("r", []), key=lambda x: x[0])  # rebuilt past days are appended out of order
+    out = {}
+    for x in rs:
+        d = ny_day(x[0])
+        if d >= day:
+            break
+        for k, i in (("overall", 1), ("news", 2), ("social", 3), ("short", 4)):
+            if x[i] is not None:
+                out[k], out["_day"] = x[i], d
+    return out
+
+
 def record(rows, prices, full, short_vol=None, log=print):
     """Append this run's reading for every stock (and, on the full run, its events)."""
     now = int(time.time())

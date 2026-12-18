@@ -116,17 +116,25 @@ def flags(raw, s):
     # for agreement checks, insider selling alone doesn't count (most of it is routine/planned)
     # short volume is left out too: it's noisy and has its own flag (squeeze watch)
     loud = bool(buzz) and buzz["mentions"] >= 20  # buzz flags need real chatter, not 9 mentions up from 1
-    comps = [s[k] for k in COMPONENTS if s.get(k) is not None and k != "short"
+    comps = [(k, s[k]) for k in COMPONENTS if s.get(k) is not None and k != "short"
              and not (k == "insiders" and not n_buy)]
+    listed = lambda: ", ".join(f"{COMPONENTS[k][0].lower()} {v}%" for k, v in comps)
 
     if n_buy and (s.get("attention") is None or s["attention"] < 50):
         out.append(dict(kind="bull", label="Insiders buying quietly",
                         why="Insiders are buying while Reddit is quiet or cooling."))
-    if loud and s["attention"] >= 70 and (
-            (ins and not n_buy and len(ins.get("sellers", [])) >= 2) or
-            (ana and ana.get("buys_3m_ago") is not None and ana["strong_buy"] + ana["buy"] < ana["buys_3m_ago"])):
-        out.append(dict(kind="bear", label="Hype warning",
-                        why="Reddit buzz is surging while insiders sell or analysts pull back."))
+    n_sell = len((ins or {}).get("sellers", []))
+    buys_now = ana and ana.get("buys_3m_ago") is not None and ana["strong_buy"] + ana["buy"]
+    selling = bool(ins) and not n_buy and n_sell >= 2
+    cutting = bool(buys_now is not False and buys_now is not None and buys_now < ana["buys_3m_ago"])
+    if loud and s["attention"] >= 70 and (selling or cutting):
+        m, m0 = buzz["mentions"], buzz["mentions_24h_ago"]
+        why = [f"Reddit buzz is high ({m} mentions in the last day" + (f", {'up' if m > m0 else 'down'} from {m0})" if m0 and m0 != m else ")")]
+        if selling:
+            why.append(f"{n_sell} insiders sold shares on the open market")
+        if cutting:
+            why.append(f"analysts' buy ratings fell from {ana['buys_3m_ago']} to {buys_now} in 3 months")
+        out.append(dict(kind="bear", label="Hype warning", why=" while ".join(why[:1] + [" and ".join(why[1:])]) + "."))
     if n_buy and s.get("news") is not None and s["news"] <= 40:
         out.append(dict(kind="bull", label="Bad news, insiders buying",
                         why="Headlines are negative, but insiders are buying with their own money."))
@@ -138,11 +146,15 @@ def flags(raw, s):
     if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["attention"] >= 65:
         out.append(dict(kind="mixed", label="Squeeze watch",
                         why=f"Shorting is up to {sh['recent_pct']:.0f}% of volume while Reddit buzz is rising."))
+    # "everything" = every source with a reading, except short-sale volume (noisy, has its own flag)
+    # and insider selling (mostly routine); each must be 65%+ bullish (or 35% or less for bearish)
     if len(comps) >= 3:
-        if min(comps) >= 65:
-            out.append(dict(kind="bull", label="Everything bullish", why="Every source with data leans bullish."))
-        elif max(comps) <= 35:
-            out.append(dict(kind="bear", label="Everything bearish", why="Every source with data leans bearish."))
+        if min(v for _, v in comps) >= 65:
+            out.append(dict(kind="bull", label="Everything bullish",
+                            why=f"Every main source is 65%+ bullish: {listed()}. Short-sale volume isn't counted."))
+        elif max(v for _, v in comps) <= 35:
+            out.append(dict(kind="bear", label="Everything bearish",
+                            why=f"Every main source is 35% or less bullish: {listed()}. Short-sale volume isn't counted."))
     return out
 
 

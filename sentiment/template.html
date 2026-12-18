@@ -430,7 +430,11 @@ function toggleWatch(ev, t) {
   try { localStorage.setItem(WKEY, JSON.stringify(watch)); } catch (e) {}
   document.querySelectorAll(".star").forEach(b => {
     const tk = b.closest(".card").dataset.t;
-    if (tk) { const on = watch.includes(tk); b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on); }
+    if (tk) {
+      const on = watch.includes(tk);
+      b.textContent = on ? "★" : "☆"; b.setAttribute("aria-pressed", on);
+      b.setAttribute("aria-label", `${on ? "Remove" : "Add"} ${tk} ${on ? "from" : "to"} my stocks`);
+    }
   });
   renderMine();
 }
@@ -504,6 +508,17 @@ async function loadChart(t, box) {
     drawChart();
   } catch (e) { box.innerHTML = `<p class="cnote">Couldn't load the chart. Try again later.</p>`; }
 }
+function syncTabs(list) {
+  if (list) list.querySelectorAll('[role="tab"]').forEach(b => b.tabIndex = b.getAttribute("aria-selected") === "true" ? 0 : -1);
+}
+document.addEventListener("keydown", e => {
+  const tab = e.target.closest && e.target.closest('[role="tab"]');
+  if (!tab || !["ArrowRight", "ArrowLeft", "Home", "End"].includes(e.key)) return;
+  const tabs = [...tab.parentElement.querySelectorAll('[role="tab"]')], i = tabs.indexOf(tab);
+  const next = tabs[e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1
+    : (i + (e.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+  e.preventDefault(); next.click(); next.focus();
+});
 function setChart(o) { Object.assign(cs, o); drawChart(); }
 function chartDays(col, vcol) {
   const m = new Map();
@@ -527,6 +542,7 @@ function drawChart() {
   const L = window.LightweightCharts, [col, vcol, title] = SERIES[cs.kind], box = cs.box;
   if (!box || !box.isConnected) return;
   box.querySelectorAll(".ctabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.k === cs.kind));
+  syncTabs(box.querySelector(".ctabs"));
   box.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === cs.range));
   box.querySelectorAll("[data-o]").forEach(b => b.setAttribute("aria-pressed", !!cs[b.dataset.o]));
   let ds = chartDays(col, vcol);
@@ -604,14 +620,16 @@ function drawChart() {
 }
 
 // ---- stock price: TradingView's free Symbol Info widget (delayed quotes; their script loads only when a stock is opened)
-function priceWidget(el, t) {
+function priceWidget(el, r) {
   if (!el) return;
+  const t = r.ticker;
+  if (!r.ex) { el.remove(); return; }  // not on our list of active US listings: show no quote rather than a wrong one
   el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>`
     + `<div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">${esc(t)} price by TradingView</a></div></div>`;
   const sc = document.createElement("script");
   sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js";
   sc.async = true;
-  sc.textContent = JSON.stringify({ symbol: t.replace("-", "."), width: "100%", locale: "en", colorTheme: "dark", isTransparent: true });
+  sc.textContent = JSON.stringify({ symbol: `${r.ex}:${t.replace("-", ".")}`, width: "100%", locale: "en", colorTheme: "dark", isTransparent: true });
   el.firstElementChild.appendChild(sc);
 }
 
@@ -624,16 +642,29 @@ function card(r, big) {
       + `<div class="actions"><button type="button" class="sharebtn" onclick="share('${r.ticker}')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share ${esc(r.ticker)}</button><span class="copied" role="status" aria-live="polite"></span></div>` : ""}</div>`;
 }
 
-function show(q) {
+function setHash(t, fromHistory) {
+  if (fromHistory || decodeURIComponent(location.hash.slice(1)).toUpperCase() === t) return;
+  history.pushState(null, "", t ? "#" + encodeURIComponent(t) : location.pathname + location.search);
+}
+window.addEventListener("popstate", () => {
+  const t = decodeURIComponent(location.hash.slice(1));
+  if (t) show(t, true);
+  else { $("msg").textContent = ""; $("focus").innerHTML = ""; $("q").value = ""; }
+});
+
+function show(q, fromHistory) {
   const t = String(q).trim().toUpperCase().replace(/^\$/, "");
   const r = by[t];
-  if (!r) { $("msg").textContent = t ? `No data for ${t} today. We cover the S&P 500 plus the most-discussed stocks on Reddit; try another ticker.` : ""; $("focus").innerHTML = ""; return; }
+  if (!r) {
+    $("msg").textContent = t ? `No data for ${t} today. We cover the S&P 500 plus the most-discussed stocks on Reddit; try another ticker.` : "";
+    $("focus").innerHTML = ""; setHash(t, fromHistory); return;
+  }
   $("msg").textContent = "";
   $("q").value = t;
   $("focus").innerHTML = card(r, true);
   const big = $("focus").firstElementChild;
   big.classList.add("wobble");
-  priceWidget(big.querySelector(".tv"), t);
+  priceWidget(big.querySelector(".tv"), r);
   loadChart(t, big.querySelector(".chartbox"));
   // tug-of-war: draw the big bar even at 50/50, then let it slide to the real split (labels stay put)
   const v = r.scores.overall ?? 50, g = big.querySelector(".tug .bull"), b = big.querySelector(".tug .bear"), k = big.querySelector(".tug .knot");
@@ -643,7 +674,7 @@ function show(q) {
     // in the tug of war the white line marks the split
     const sp = big.querySelector(".arena .split"); if (k) k.style.left = `calc(${v}% - 2px)`; if (sp) sp.style.left = v + "%";
   }));
-  history.replaceState(null, "", "#" + t);
+  setHash(t, fromHistory);
   // bring the search box and the opened stock into view (not the page top, where the market panel sits)
   const y = $("focus").getBoundingClientRect().top + scrollY - document.querySelector(".searchbar").offsetHeight - 12;
   window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -709,10 +740,11 @@ if (!rows.length) {
                    bears: [...scored].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
   window.rankTab = k => {
     ["bulls", "bears"].forEach(x => $("tab-" + x).setAttribute("aria-selected", x === k));
+    syncTabs($("tab-bulls").parentElement);
     fill("ranked", ranked[k]);
   };
   rankTab("bulls");
-  if (location.hash.length > 1) show(location.hash.slice(1));
+  if (location.hash.length > 1) show(decodeURIComponent(location.hash.slice(1)), true);
 }
 </script>
 </body>
