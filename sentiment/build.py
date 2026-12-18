@@ -26,6 +26,26 @@ NOT_TICKERS = {"CSV", "FCF", "DD", "CEO", "CFO", "EPS", "ATH", "IPO", "USA", "AI
                "YOLO", "MOON", "HOLD", "BUY", "SELL", "PUT", "CALL", "RH", "OP", "IMO", "LOL", "API", "ROI"}
 
 
+
+KEEP_CAPS = {"AT&T", "AMD", "IBM", "NV", "SA", "AG", "SE", "PLC", "LLC", "LP", "ETF", "REIT", "USA", "US", "II", "III", "3M", "CVS", "HP", "PG&E", "UPS", "NXP", "ASML", "TJX", "KLA", "EOG", "AES", "CSX", "DTE", "PPG", "PPL", "RTX", "SBA", "ADT", "AMC", "GE", "MSCI", "CME", "ICE", "BNY", "CBRE", "WEC", "NRG", "LKQ", "CF", "FMC", "MGM", "PTC", "NI", "IDEXX", "PNC", "D.R."}
+
+SPELLED = {"JPMORGAN": "JPMorgan", "PAYPAL": "PayPal", "EBAY": "eBay", "GODADDY": "GoDaddy", "MERCADOLIBRE": "MercadoLibre", "FEDEX": "FedEx", "AUTOZONE": "AutoZone", "CROWDSTRIKE": "CrowdStrike", "DOORDASH": "DoorDash", "BLACKROCK": "BlackRock", "WALMART": "Walmart", "EXXON": "Exxon", "MCDONALDS": "McDonald's", "AMAZON.COM": "Amazon.com"}
+
+
+def nice_name(n):
+    """SEC filer names come in capitals ("MICRON TECHNOLOGY INC"); show them like the others ("Micron Technology Inc")."""
+    if not n or n != n.upper() or not re.search(r"[A-Z]{3}", n):
+        return n
+    n = n.replace("AMAZON COM", "AMAZON.COM")
+    def word(w):
+        core = w.strip(",.()")
+        if core in KEEP_CAPS:
+            return w
+        if core in SPELLED:
+            return w.replace(core, SPELLED[core])
+        return "-".join(p[:1] + p[1:].lower() for p in w.split("-"))  # T-MOBILE -> T-Mobile
+    return " ".join(word(w) for w in n.split())
+
 def funds():
     """ETFs/ETNs from Nasdaq's symbol directory: no insiders, and not what users are asking about."""
     if not os.path.exists(FUNDS_FILE):
@@ -192,7 +212,7 @@ def main():
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         if prev_day and prev_day < RULES_CHANGED:  # the baseline was scored by the old rules: no fake moves
             change = None; moved = {k: v for k, v in moved.items() if k not in RULES_TOUCHED}
-        name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
+        name = nice_name((raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t)
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
         rows.append(dict(ticker=t, ex=lst.get(t), name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
                          pros=sorted(pro_moves.get(t, []), key=lambda m: -m["w"]), congress=cong.get(t),

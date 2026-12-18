@@ -196,9 +196,9 @@ def market_mood(m):
     if overall is None:
         label, note = "Not enough data", ""
     elif overall >= 60:
-        label, note = "Healthy", "Calm, rising market. This is the backdrop where stock-specific signals tend to matter most."
+        label, note = "Healthy", "Calm, rising market. Stock-specific signals usually matter most in a market like this."
     elif overall >= 45:
-        label, note = "Mixed", "No clear tailwind. Treat single-stock news and hype with some care."
+        label, note = "Mixed", "No clear direction. Treat single-stock news and hype with care."
     elif overall >= 35:
         label, note = "Cautious", "Shaky conditions. Many experienced traders avoid news- and hype-driven trades until the market steadies."
     else:

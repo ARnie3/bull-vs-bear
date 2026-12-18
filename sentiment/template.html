@@ -8,11 +8,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d1016">
-<meta name="description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, boiled down to one bar per stock.">
+<meta name="description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, combined into one bar per stock.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://arnie3.github.io/bull-vs-bear/">
 <meta property="og:title" content="Bull vs Bear · market sentiment at a glance">
-<meta property="og:description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, boiled down to one bar per stock.">
+<meta property="og:description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, combined into one bar per stock.">
 <meta property="og:image" content="https://arnie3.github.io/bull-vs-bear/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,6 +21,8 @@
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; color-scheme: dark; --bull:#16a34a; --bear:#dc2626; --bull-t:#4ade80; --bear-t:#f87171; --ink:#e5e7eb; --ink2:#cbd5e1; --muted:#9ca3af; --card:#161a22; --card2:#1f2430; --bg:#0d1016; --line:#2a303c; --line2:#3a4150; --track:#262c38; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  ::selection { background:rgba(74,222,128,.28); color:#fff; }
+  html { scrollbar-color: var(--line2) var(--bg); }
   header { text-align:center; padding:12px 16px 4px; }
   /* logo lockup: the boxing emblem over the wordmark, a soft green/red glow behind, its cut-off bottom fading into the title */
   /* lockup: the title sits over the lower part of the emblem (their gloves and bodies), which fades behind it */
@@ -186,7 +188,8 @@
   .pro li .act { font-weight:700; min-width:96px; }
   .pro li.up .act { color:var(--bull-t); } .pro li.dn .act { color:var(--bear-t); }
   .pro li .w { margin-left:auto; color:var(--muted); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
-  .pro .tkb { font:inherit; font-weight:700; background:none; border:0; padding:0; color:var(--ink); text-decoration:underline; cursor:pointer; }
+  .pro .tkb { font:inherit; font-weight:700; background:none; border:0; padding:0; color:var(--ink); text-decoration:underline; text-underline-offset:3px; cursor:pointer; position:relative; }
+  .pro .tkb::after { content:""; position:absolute; inset:-11px -6px; }  /* finger-sized tap area without moving the row */
   .pro .nm2 { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
   .pro .foot { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:10px; color:var(--muted); font-size:13px; }
   .pro .foot button { font:inherit; font-weight:700; min-height:42px; padding:9px 18px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; white-space:nowrap; transition: background 150ms, border-color 150ms, transform 120ms var(--ease-out); }
@@ -238,7 +241,7 @@
   .tabs { display:flex; gap:8px; margin:0 0 16px 15px; }
   .tabs button { font-size:14.5px; font-weight:700; min-height:42px; padding:9px 18px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; font-family:inherit; transition: background 150ms, border-color 150ms, transform 120ms var(--ease-out); }
   .tabs button[aria-selected="true"] { background:var(--ink); color:var(--bg); border-color:var(--ink); }
-  #tab-bulls[aria-selected="true"] { background:var(--bull); border-color:var(--bull); color:#fff; }
+  #tab-bulls[aria-selected="true"] { background:#15803d; border-color:#15803d; color:#fff; }  /* darker than --bull: white text needs 4.5:1 */
   #tab-bears[aria-selected="true"] { background:var(--bear); border-color:var(--bear); color:#fff; }
   .tabs button:active, .ctabs button:active, .ctools button:active, .pro .foot button:active, .search button:active { transform:scale(0.97); }
   @media (hover:hover) and (pointer:fine) {
@@ -313,7 +316,7 @@
   <section><h2>Strongest readings</h2>
     <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-bulls" aria-selected="true" onclick="rankTab('bulls')">Most bullish</button><button type="button" role="tab" id="tab-bears" aria-selected="false" onclick="rankTab('bears')">Most bearish</button></div>
     <div class="grid" id="ranked" role="tabpanel"></div></section>
-  <section id="sec-score" hidden><h2>Scorecard: do the bars work?</h2><p class="hint">Every evening we note the 10 most bullish and 10 most bearish stocks, then check how their prices did 1 week and 4 weeks later (as if bought at the next day's close), next to every stock we cover. If the bullish picks don't beat the bearish ones, you'll see it here.</p><div id="score"></div></section>
+  <section id="sec-score" hidden><h2>Scorecard</h2><p class="hint">Do the bars work? Every evening we note the 10 most bullish and the 10 most bearish stocks. We check how their prices did 1 week and 4 weeks later, buying at the next day's close, and compare them with every stock we cover. If the bullish picks don't beat the bearish ones, you'll see it here.</p><div id="score"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
 Data: S&amp;P 500 and VIX from Cboe · inflation from the US Bureau of Labor Statistics · headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades, 5%+ stakes and famous funds' holdings from SEC filings (Form 4, 13D/13G, 13F; tickers via OpenFIGI) · Congress trades via <a href="https://www.bargo.ai/free-apis/congress" target="_blank" rel="noopener">Bargo</a> · stock prices via Finnhub · charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts.</footer>
@@ -399,7 +402,7 @@ function why(r) {
   const b = r.buzz;
   if (b) {
     const d = b.mentions - b.mentions_24h_ago;
-    out.push(`<b>Reddit:</b> ${b.mentions} mentions today (${d >= 0 ? "+" : ""}${d} vs yesterday), rank #${b.rank}.`);
+    out.push(`<b>Reddit:</b> ${b.mentions} mentions today, ${d > 0 ? d + " more than" : d < 0 ? -d + " fewer than" : "same as"} yesterday, rank #${b.rank}.`);
   }
   const n = r.news;
   if (n) {
@@ -416,35 +419,35 @@ function why(r) {
   if (bs && bs.n >= 5) {
     out.push(`<b>Bluesky:</b> ${bs.n} posts from ${bs.authors} people in 3 days, ${bs.pos} positive, ${bs.neg} negative.`);
     const ex = [...(bs.top_pos || []), ...(bs.top_neg || [])];
-    if (ex.length) out.push(ex.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} “${esc(x.text)}”</span>`).join("<br>"));
+    if (ex.length) out.push(ex.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} "${esc(x.text)}"</span>`).join("<br>"));
   }
   const a = r.analysts;
   if (a) {
     const buys = a.strong_buy + a.buy, sells = a.sell + a.strong_sell;
     let trend = "";
-    if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` (${buys > a.buys_3m_ago ? "+" : ""}${buys - a.buys_3m_ago} buy ratings vs 3 months ago)`;
-    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}. Analysts are upbeat on most stocks, so the bar compares them with their usual optimism: a typical stock reads 50%.`);
+    if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` That's ${Math.abs(buys - a.buys_3m_ago)} ${buys > a.buys_3m_ago ? "more" : "fewer"} buy rating${Math.abs(buys - a.buys_3m_ago) === 1 ? "" : "s"} than 3 months ago.`;
+    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell.${trend} Analysts are upbeat on most stocks, so the bar compares them with their usual optimism. A typical stock reads 50%.`);
   }
   const sh = r.short;
-  if (sh) out.push(`<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, vs ${sh.base_pct}% normally (${sh.change_pp >= 0 ? "+" : ""}${sh.change_pp} pts). `
-    + `That's daily trading, not short interest (the shares still sold short), which is reported only twice a month.`);
+  if (sh) out.push(`<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, against ${sh.base_pct}% normally. `
+    + `That's daily trading. Short interest, the number of shares still sold short, is a separate figure reported twice a month.`);
   const st = r.stakes;
   if (st && st.filings && st.filings.length) {
-    out.push(`<b>Big investors (5%+ stakes):</b> ` + [...st.filings].sort((a, b) => (b.kind === "13D" && !b.amendment) - (a.kind === "13D" && !a.amendment)).slice(0, 3).map(f => {
+    out.push(`<b>Big investors with 5%+ stakes:</b> ` + [...st.filings].sort((a, b) => (b.kind === "13D" && !b.amendment) - (a.kind === "13D" && !a.amendment)).slice(0, 3).map(f => {
       const what = f.pct < 5 ? `cut to ${f.pct}% (below 5%)` : f.amendment
         ? (f.change != null && f.change !== 0 ? `${f.change > 0 ? "raised" : "cut"} to ${f.pct}%` : `updated, ${f.pct}%`)
         : `new ${f.kind === "13D" ? "activist " : ""}stake, ${f.pct}%`;
       return `${esc(f.investor)} ${what} (${f.date})`;
     }).join("; ") + ".");
   }
-  if (r.pros && r.pros.length) out.push(`<b>Famous investors (last quarter):</b> ` + r.pros.map(m => `${esc(m.person)} ${ACT[m.act].toLowerCase()}`).join(", ") + ".");
+  if (r.pros && r.pros.length) out.push(`<b>Famous investors last quarter:</b> ` + r.pros.map(m => `${esc(m.person)} ${ACT[m.act].toLowerCase()}`).join(", ") + ".");
   const cg = r.congress;
   if (cg && cg.buy + cg.sell) out.push(`<b>Congress:</b> ${cg.buy} buy${cg.buy === 1 ? "" : "s"} and ${cg.sell} sale${cg.sell === 1 ? "" : "s"} by ${cg.members} member${cg.members > 1 ? "s" : ""} in the last 30 days.`);
   const i = r.insiders;
   if (i) {
     if (i.n_buyers) out.push(`<b>Insiders buying:</b> ${i.buyers.map(x => `${esc(x.owner)}${x.title ? " (" + esc(x.title) + ")" : ""} ${money(x.value)}`).join(", ")}${i.n_buyers > i.buyers.length ? "…" : ""}.`);
     if (i.n_sellers) out.push(`<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total.`);
-    if (i.n_planned) out.push(`<b>Planned sales (not counted):</b> ${i.n_planned} insider${i.n_planned > 1 ? "s" : ""}, ${money(i.planned_value)} under pre-set trading plans.`);
+    if (i.n_planned) out.push(`<b>Planned sales, not counted:</b> ${i.n_planned} insider${i.n_planned > 1 ? "s" : ""}, ${money(i.planned_value)} under pre-set trading plans.`);
     if (!i.n_buyers && !i.n_sellers && !i.n_planned) out.push(`<b>Insiders:</b> no open-market trades in the last 90 days.`);
   }
   return out.join("<br>");
@@ -512,7 +515,7 @@ async function share(t) {
 
 // ---- pro investor of the day (SEC 13F); "Another investor" steps through the rest
 const ACT = { new: "New buy", added: "Bought more", trimmed: "Sold some", sold: "Sold all" };
-const QTR = { "03": "Jan–Mar", "06": "Apr–Jun", "09": "Jul–Sep", "12": "Oct–Dec" };
+const QTR = { "03": "Jan to Mar", "06": "Apr to Jun", "09": "Jul to Sep", "12": "Oct to Dec" };
 let proIdx = DATA && DATA.pros && DATA.pros.length ? DATA.pro_day % DATA.pros.length : 0;
 function nextPro() { proIdx = (proIdx + 1) % DATA.pros.length; $("pro").innerHTML = proPanel(); }
 function proPanel() {
@@ -667,10 +670,10 @@ function drawChart() {
     `<li><span class="d">${e[0]}</span><span style="color:${MK[e[1]] || "#6b7280"}">●</span> ${esc(e[2])}</li>`).join("");
   chart.timeScale().fitContent();
   const first = ds[0].time;
-  note.textContent = (ds.length < 10 ? `Recording started ${niceDay(first, true)}; the chart fills in day by day. `
+  note.textContent = (ds.length < 10 ? `Recording started ${niceDay(first, true)}, and the chart fills in day by day. `
       : cs.kind !== "short" && first < "2026-12-16" ? "Days before Dec 16 are rebuilt from past headlines, posts and filings. " : "")
-    + "Each candle is one trading day, opening where the day before closed" + (cs.kind === "short" ? " (one reading a day, after the close). " : ". ")
-    + "0% = all bearish, 100% = all bullish. Not the stock price" + (pdata.length >= 2 ? " (that's the thin grey line)." : ".");
+    + "Each candle is one trading day and opens where the day before closed. " + (cs.kind === "short" ? "There is one reading a day, after the close. " : "")
+    + "0% means all bearish and 100% means all bullish. The candles aren't the stock price" + (pdata.length >= 2 ? ", which is the thin grey line." : ".");
 }
 
 // ---- stock price: TradingView's free Symbol Info widget (delayed quotes; their script loads only when a stock is opened)
@@ -760,7 +763,7 @@ function scorePanel(sc) {
   const l = sc.latest, chip = t => `<button type="button" class="tkc" onclick="show('${t}')">${esc(t)}</button>`;
   const picks = l ? `<div class="scp"><div><b class="bu">Bullish picks, ${niceDay(l.day, true)}</b>${l.bulls.map(chip).join("")}</div>`
     + `<div><b class="be">Bearish picks, ${niceDay(l.day, true)}</b>${l.bears.map(chip).join("")}</div></div>` : "";
-  return `<div class="scg">${hz}</div>${picks}<p class="hint" style="margin:12px 0 0 15px">Tracking since ${niceDay(sc.start)} (${sc.days} evening${sc.days > 1 ? "s" : ""} of picks). Average price change, equal amounts in each stock, no trading costs. Past results don't promise future ones.</p>`;
+  return `<div class="scg">${hz}</div>${picks}<p class="hint" style="margin:12px 0 0 15px">Tracking since ${niceDay(sc.start)}, ${sc.days} evening${sc.days > 1 ? "s" : ""} of picks so far. Results are the average price change, with equal amounts in each stock and no trading costs. Past results don't promise future ones.</p>`;
 }
 
 function marketPanel() {
@@ -771,9 +774,9 @@ function marketPanel() {
     return p == null ? "" : pull(label, p);
   }).join("");
   const f = [];
-  if (m.spx) f.push(`<b>S&amp;P 500:</b> ${m.spx.close.toLocaleString("en-US")} (${m.spx.month_pct >= 0 ? "+" : ""}${m.spx.month_pct}% in a month), ${m.spx.close >= m.spx.sma200 ? "above" : "below"} its 200-day average of ${Math.round(m.spx.sma200).toLocaleString("en-US")}.`);
-  if (m.vix) f.push(`<b>VIX fear gauge:</b> ${m.vix.close} (typical over the past year: ${m.vix.year_median}).`);
-  if (m.inflation) f.push(`<b>Inflation:</b> ${m.inflation.yoy}% a year (${m.inflation.month}).`);
+  if (m.spx) f.push(`<b>S&amp;P 500:</b> ${m.spx.close.toLocaleString("en-US")}, ${m.spx.month_pct >= 0 ? "up" : "down"} ${Math.abs(m.spx.month_pct)}% in a month and ${m.spx.close >= m.spx.sma200 ? "above" : "below"} its 200-day average of ${Math.round(m.spx.sma200).toLocaleString("en-US")}.`);
+  if (m.vix) f.push(`<b>VIX fear gauge:</b> ${m.vix.close}, against a typical ${m.vix.year_median} over the past year.`);
+  if (m.inflation) f.push(`<b>Inflation:</b> ${m.inflation.yoy}% a year, as of ${new Date(m.inflation.month + "-01T00:00:00Z").toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" })}.`);
   const n = m.news;
   if (n) {
     f.push(`<b>Market headlines:</b> ${n.pos} positive, ${n.neg} negative in 3 days.`);
