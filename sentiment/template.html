@@ -79,6 +79,9 @@
   .nm { color:var(--muted); font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mood { font-weight:700; margin:6px 0 8px; }
   .tug { position:relative; display:flex; height:26px; border-radius:999px; overflow:hidden; }
+  .tug.none { align-items:center; justify-content:center; background:repeating-linear-gradient(135deg, var(--track) 0 8px, var(--card2) 8px 16px); }
+  .tug.none .nd { position:static; transform:none; color:var(--muted); font-size:12.5px; font-weight:600; text-shadow:none; }
+  .cover { margin:8px 0 0; font-size:12.5px; color:var(--muted); }
   /* tug of war. Frames (from the art): bear = H tall, rope 44.65% down, width 1.1115H;
      bull drawn 1.25x the bear's scale = 0.9144H tall, rope 39.88% down its frame, width 1.396H. */
   .arena { --H:104px; position:relative; height:var(--H); margin:4px 0 8px; }
@@ -291,7 +294,8 @@ function mood(p) {
 // ---- tug of war above the main bar: the bull (left) and bear (right) pull a rope; the knot sits at the split.
 // Poses follow the score: 58%+ bullish = bull winning / bear losing, 42% or less = the reverse, else both straining.
 function arena(p) {
-  const v = p ?? 50;
+  if (p == null) return tug(p);  // no reading: the plain grey bar, no animals pulling
+  const v = p;
   const [b, r] = v >= 58 ? ["bull-win", "bear-lose"] : v <= 42 ? ["bull-lose", "bear-win"] : ["bull", "bear"];
   const lead = v > 50 ? "The bull is winning" : v < 50 ? "The bear is winning" : "Dead even";
   const win = v > 50 ? " win-bull" : v < 50 ? " win-bear" : "";
@@ -303,7 +307,8 @@ function arena(p) {
 }
 
 function tug(p) {
-  const v = p ?? 50;
+  if (p == null) return `<div class="tug none" role="img" aria-label="No reading yet"><span class="nd">Not enough data for a reading yet</span></div>`;
+  const v = p;
   return `<div class="tug"><div class="bull" style="width:${v}%"></div><div class="bear" style="width:${100-v}%"></div>
     <div class="knot" style="left:calc(${v}% - 2px)"></div>
     <span class="l">Bull ${v}%</span><span class="rr">${100-v}% Bear</span></div>`;
@@ -336,9 +341,13 @@ function niceDay(iso, short) {
   const d = new Date(iso + "T12:00:00Z");
   return d.toLocaleDateString("en-US", short ? { month: "short", day: "numeric", timeZone: "UTC" } : { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 }
+function sources(r) { return Object.keys(DATA.components).filter(k => r.scores[k] != null).length; }
 function minis(r) {
-  const rows = Object.entries(DATA.components).filter(([k]) => r.scores[k] != null).map(([k, label], i) => pull(label, r.scores[k], moved(r, k), i)).join("");
-  return rows || "";
+  const all = Object.entries(DATA.components), have = all.filter(([k]) => r.scores[k] != null);
+  const rows = have.map(([k, label], i) => pull(label, r.scores[k], moved(r, k), i)).join("");
+  const miss = all.filter(([k]) => r.scores[k] == null).map(([, label]) => label.toLowerCase());
+  return rows + `<p class="cover">Based on ${have.length} of ${all.length} sources`
+    + (miss.length ? ` · no data from ${miss.join(", ").replace(/, ([^,]*)$/, " or $1")}` : "") + `.</p>`;
 }
 
 function why(r) {
@@ -373,7 +382,8 @@ function why(r) {
     out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}.`);
   }
   const sh = r.short;
-  if (sh) out.push(`<b>Short selling:</b> ${sh.recent_pct}% of volume this week vs ${sh.base_pct}% normally (${sh.change_pp >= 0 ? "+" : ""}${sh.change_pp} pts).`);
+  if (sh) out.push(`<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, vs ${sh.base_pct}% normally (${sh.change_pp >= 0 ? "+" : ""}${sh.change_pp} pts). `
+    + `That's daily trading, not short interest (the shares still sold short), which is reported only twice a month.`);
   const st = r.stakes;
   if (st && st.filings && st.filings.length) {
     out.push(`<b>Big investors (5%+ stakes):</b> ` + [...st.filings].sort((a, b) => (b.kind === "13D" && !b.amendment) - (a.kind === "13D" && !a.amendment)).slice(0, 3).map(f => {
@@ -477,7 +487,7 @@ function proPanel() {
 // ---- sentiment charts: TradingView Lightweight Charts, loaded the first time someone taps "Chart"
 // SERIES: [reading column, volume column, title]; columns follow sentiment/series.py
 const SERIES = { overall: [1, 5, "Overall sentiment"], news: [2, 5, "News sentiment"],
-                 social: [3, 6, "Social media sentiment"], short: [4, 7, "Short-selling sentiment"] };
+                 social: [3, 6, "Social media sentiment"], short: [4, 7, "Short-sale volume sentiment"] };
 const MK = { insider: "#16a34a", activist: "#7c3aed", analysts: "#2563eb", fund: "#d97706", congress: "#6b7280" };
 const nyDay = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" });
 const cs = { t: null, kind: "overall", range: 66, ema: false, vol: false, data: null, box: null };
@@ -668,12 +678,14 @@ function show(q, fromHistory) {
   loadChart(t, big.querySelector(".chartbox"));
   // tug-of-war: draw the big bar even at 50/50, then let it slide to the real split (labels stay put)
   const v = r.scores.overall ?? 50, g = big.querySelector(".tug .bull"), b = big.querySelector(".tug .bear"), k = big.querySelector(".tug .knot");
+  if (g && b) {
   g.style.width = b.style.width = "50%"; if (k) k.style.left = "calc(50% - 2px)"; if (big.querySelector(".arena .split")) big.querySelector(".arena .split").style.left = "50%";
   requestAnimationFrame(() => requestAnimationFrame(() => {
     g.style.width = v + "%"; b.style.width = (100 - v) + "%";
     // in the tug of war the white line marks the split
     const sp = big.querySelector(".arena .split"); if (k) k.style.left = `calc(${v}% - 2px)`; if (sp) sp.style.left = v + "%";
   }));
+  }
   setHash(t, fromHistory);
   // bring the search box and the opened stock into view (not the page top, where the market panel sits)
   const y = $("focus").getBoundingClientRect().top + scrollY - document.querySelector(".searchbar").offsetHeight - 12;
@@ -736,8 +748,9 @@ if (!rows.length) {
     .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 6));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
     .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
-  const ranked = { bulls: [...scored].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
-                   bears: [...scored].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
+  const solid = scored.filter(r => sources(r) >= 2);  // rankings only for readings resting on 2+ sources
+  const ranked = { bulls: [...solid].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
+                   bears: [...solid].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
   window.rankTab = k => {
     ["bulls", "bears"].forEach(x => $("tab-" + x).setAttribute("aria-selected", x === k));
     syncTabs($("tab-bulls").parentElement);

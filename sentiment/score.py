@@ -93,7 +93,7 @@ COMPONENTS = {
     "insiders": ("Insiders", insider_pct),
     "stakes": ("Big investors", stakes_pct),
     "social": ("Social media", social_pct),
-    "short": ("Short sellers", short_pct),
+    "short": ("Short-sale volume", short_pct),
 }
 
 
