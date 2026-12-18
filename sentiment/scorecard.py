@@ -1,7 +1,8 @@
 """Public scorecard: do the bars mean anything?
 
 Every evening's snapshot (history/<date>.json) holds the page's rankings. We take its 10 most bullish and
-10 most bearish stocks (3+ sources, like the page), buy them at the NEXT trading day's close (someone
+10 most bearish stocks (score.pick: 3+ main sources, 2+ agreeing, none against; like the page). Some days
+have fewer than 10 clear bears, and then the list is shorter. We buy them at the NEXT trading day's close (someone
 reading the page that evening couldn't have bought earlier), and check the price 5 and 20 trading days
 later. The yardstick is every stock we cover, bought the same way. Prices are the last quote we recorded
 each New York day (the evening run, after the close). Equal-weighted, no costs: a rough, honest check.
@@ -11,7 +12,7 @@ import glob
 import json
 import os
 
-from . import series
+from . import score, series
 
 TOP = 10
 HORIZONS = (5, 20)                  # trading days: about 1 week, about 4 weeks
@@ -24,12 +25,11 @@ HOLIDAYS = {"2026-12-25", "2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26"
 
 def picks(snap):
     """(bulls, bears, everyone) tickers from one snapshot, ranked like the page."""
-    keys = list(snap.get("components", {}))
-    rows = [r for r in snap["rows"] if r["scores"].get("overall") is not None
-            and sum(r["scores"].get(k) is not None for k in keys) >= 3]
-    rows.sort(key=lambda r: r["scores"]["overall"], reverse=True)
-    t = [r["ticker"] for r in rows]
-    return t[:TOP], t[::-1][:TOP], t
+    got = [(r["ticker"], score.pick(r["scores"], r.get("insiders"))) for r in snap["rows"]]
+    bulls = sorted((x for x in got if x[1] and x[1][0] == "bull"), key=lambda x: -x[1][1])
+    bears = sorted((x for x in got if x[1] and x[1][0] == "bear"), key=lambda x: x[1][1])
+    everyone = [r["ticker"] for r in snap["rows"] if r["scores"].get("overall") is not None]
+    return [t for t, _ in bulls[:TOP]], [t for t, _ in bears[:TOP]], everyone
 
 
 def closes():

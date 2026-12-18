@@ -9,8 +9,8 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 import argparse, shutil, datetime as dt, json, os, re, sys, time
 import pandas as pd
 from . import listings, apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
-from . import scorecard
-from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
+from . import scorecard, earnings
+from .score import score, flags, pick, COMPONENTS, market_mood, MARKET_PARTS
 
 # 2026-12-18: analysts re-centred on their usual optimism; chatter volume no longer counted as social tone.
 # Day-over-day changes across that date would be the rule change, not the market, so they're hidden once.
@@ -92,7 +92,7 @@ def slim(r):
     n, bs, st, i = r["news"], r["bluesky"], r["stakes"], r["insiders"]
     return dict(
         ticker=r["ticker"], ex=r.get("ex"), name=r["name"], scores={k: v for k, v in r["scores"].items() if k != "attention"},
-        change=r["change"], moved=r.get("moved") or None, flags=r["flags"], reddit=r["reddit"],
+        change=r["change"], moved=r.get("moved") or None, flags=r["flags"], reddit=r["reddit"], pick=pick(r["scores"], i),
         buzz=_pick(r["buzz"], "mentions", "mentions_24h_ago", "rank"),
         news=n and dict(n=n["n"], pos=n["pos"], neg=n["neg"],
                         top_pos=[_link(x) for x in n.get("top_pos", [])[:1]],
@@ -183,6 +183,9 @@ def main():
         with open(slow_file, "w", encoding="utf-8") as f:
             json.dump(dict(ins=ins, stakes=stakes, pros=pros, shorts=shorts, ana=ana, cong=cong), f)
 
+    log("earnings dates (Finnhub)...")
+    earn = earnings.fetch(series.ny_day(time.time()), log=log)
+
     log("prices (Finnhub)...")
     px = prices.fetch(universe, log=log)
     pro_moves = {}  # ticker -> what famous investors did last quarter
@@ -199,7 +202,7 @@ def main():
     close_days = {}
     rows = []
     for t in universe:
-        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), social=dict(reddit=dict(opinion=rdt.get(t), buzz=buzz.get(t)), bluesky=sky.get(t)), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t))
+        raw = dict(insiders=ins.get(t), buzz=buzz.get(t), social=dict(reddit=dict(opinion=rdt.get(t), buzz=buzz.get(t)), bluesky=sky.get(t)), news=nws.get(t), analysts=ana.get(t), short=shorts.get(t), stakes=stakes.get(t), bluesky=sky.get(t), earnings=earn.get(t))
         if all(v is None for v in raw.values()):
             continue
         s = score(raw)

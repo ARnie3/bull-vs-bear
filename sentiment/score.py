@@ -1,6 +1,7 @@
 """Turn raw signals into simple bullish % bars. Deliberately rough rules of thumb, not a model.
 Each component gives 0-100 (% bullish), or None when there is nothing to go on.
 The overall bar is the average of the components that have something to say."""
+import datetime as dt
 import math
 
 
@@ -162,6 +163,7 @@ def flags(raw, s):
     if sh and sh["recent_pct"] >= 55 and sh["change_pp"] >= 3 and loud and s["attention"] >= 65:
         out.append(dict(kind="mixed", label="Squeeze watch",
                         why=f"Shorting is up to {sh['recent_pct']:.0f}% of volume while Reddit buzz is rising."))
+    out += earnings_flags(raw.get("earnings"), s, loud)
     # "everything" = every source with a reading, except short-sale volume (noisy, has its own flag)
     # and insider selling (mostly routine); each must be 65%+ bullish (or 35% or less for bearish)
     if len(comps) >= 3:
@@ -172,6 +174,46 @@ def flags(raw, s):
             out.append(dict(kind="bear", label="Everything bearish",
                             why=f"Every main source is 35% or less bullish: {listed()}. Short-sale volume isn't counted."))
     return out
+
+
+WHEN = {"bmo": " before the open", "amc": " after the close"}
+
+
+def _day(iso):
+    d = dt.date.fromisoformat(iso)
+    return f"{d:%a}, {d:%b} {d.day}"
+
+
+def _vs(act, est, money=False):
+    f = (lambda v: f"${v / 1e9:.1f}B" if v >= 1e9 else f"${v / 1e6:.0f}M") if money else (lambda v: f"${v:.2f}")
+    word = "beat" if act > est * 1.02 else "miss" if act < est * 0.98 else "in line"
+    return f"{f(act)}{'' if money else ' a share'} vs {f(est)} expected ({'a ' if word != 'in line' else ''}{word})"
+
+
+def earnings_flags(e, s, loud):
+    """Before results: 'Earnings soon', or 'Earnings hype' when the mood is already very bullish or Reddit is loud.
+    After: 'Just reported' for 3 days, with how results compared with forecasts."""
+    if not e:
+        return []
+    when = _day(e["date"]) + WHEN.get(e["hour"], "")
+    reported = e["days"] < 0 or (e["days"] == 0 and e["hour"] == "bmo" and e["eps_act"] is not None)
+    if not reported and e["days"] <= 7:
+        o = s.get("overall")
+        if (o is not None and o >= 65) or (loud and (s.get("attention") or 0) >= 70):
+            mood = f"the mood is already bullish ({o}%)" if o is not None and o >= 65 else "Reddit is buzzing about it"
+            return [dict(kind="bear", label="Earnings hype", why=f"Reports earnings {when}, and {mood}. "
+                         "When hopes run high, even good results can send a stock down.")]
+        return [dict(kind="mixed", label="Earnings soon", why=f"Reports earnings {when}. "
+                     "Prices often jump or drop on results, and the mood can flip overnight.")]
+    if reported and e["days"] >= -3:
+        res = []
+        if e["eps_act"] is not None and e["eps_est"]:
+            res.append("earnings " + _vs(e["eps_act"], e["eps_est"]))
+        if e["rev_act"] and e["rev_est"]:
+            res.append("revenue " + _vs(e["rev_act"], e["rev_est"], money=True))
+        return [dict(kind="mixed", label="Just reported", why=f"Reported {when}" + (": " + ", ".join(res) if res else "")
+                     + ". News and social readings may still be catching up.")]
+    return []
 
 
 # ---------------------------------------------------------------- market mood
@@ -207,3 +249,26 @@ def market_mood(m):
 
 
 MARKET_PARTS = {"trend": "S&P 500 trend", "fear": "Fear (VIX)", "inflation": "Inflation", "news": "Market news"}
+
+
+# ---------------------------------------------------------------- picks
+# Who makes the "most bullish / most bearish" lists (page and scorecard). A pick needs several sources
+# agreeing, so one extreme reading can't carry it. Short-sale volume (noisy, hovers near 50) and
+# insider selling (mostly routine) don't count here.
+PICK_SOURCES = ("news", "analysts", "insiders", "stakes", "social")
+
+
+def pick(scores, insiders=None):
+    """('bull' | 'bear', average of the counted sources) or None.
+    Needs 3+ counted sources, 2+ leaning the same way (55%+ or 45% and below), none leaning against."""
+    ins = insiders or {}
+    v = [scores[k] for k in PICK_SOURCES if scores.get(k) is not None
+         and not (k == "insiders" and not (ins.get("n_buyers") or ins.get("buyers")))]
+    if len(v) < 3:
+        return None
+    up, down = sum(x >= 55 for x in v), sum(x <= 45 for x in v)
+    if up >= 2 and not down:
+        return "bull", round(sum(v) / len(v))
+    if down >= 2 and not up:
+        return "bear", round(sum(v) / len(v))
+    return None

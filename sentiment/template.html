@@ -186,15 +186,10 @@
   .chip-f { font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid; font-family:inherit; cursor:pointer; min-height:28px; }
   .chip-f[aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
   .flagnote { font-size:13px; color:var(--ink2); margin-top:6px; }
-  .tv { margin:2px 0 8px; min-height:81px; position:relative; }
+  .tv { margin:2px 0 8px; min-height:60px; position:relative; }
   .tv:not(.ready)::before { content:"Loading price…"; position:absolute; left:0; top:12px; color:var(--muted); font-size:13px; }
   .tv.gone { display:none; }
-  .tv .tradingview-widget-container { position:relative; height:auto !important; }
-  .tv iframe { color-scheme: normal; } /* match the frame's own scheme so its transparent background isn't painted white */
-  /* TradingView's required credit, tucked into the widget's bottom-right corner instead of its own row */
-  .tv .tradingview-widget-copyright { position:static !important; margin:0 !important; padding:0 10px 0 0 !important; font-size:10px !important; line-height:12px !important; height:12px; text-align:right !important; color:var(--muted); }
-  .tv .tradingview-widget-copyright * { font-size:10px !important; line-height:12px !important; }
-  .tv .tradingview-widget-copyright a { color:var(--muted); }
+  .tv tv-symbol-info { display:block; }
   .chartbox { margin-top:14px; border-top:1px solid var(--line); padding-top:12px; min-height:320px; }
   .ctabs, .ctools span { display:flex; gap:6px; flex-wrap:wrap; }
   .ctools { display:flex; justify-content:space-between; gap:8px; margin-top:8px; flex-wrap:wrap; }
@@ -262,7 +257,8 @@
   .actions { display:flex; gap:10px; margin-top:14px; align-items:center; }
   .copied { font-size:13px; font-weight:600; color:var(--bull-t); opacity:0; transition: opacity 200ms var(--ease-out); }
   .copied.on { opacity:1; }
-  .sharebtn { display:inline-flex !important; align-items:center; gap:7px; background:linear-gradient(90deg, var(--bull), var(--bear)) !important; color:var(--on-solid) !important; border:0 !important; padding:10px 16px !important; font-size:14px !important; box-shadow:0 2px 6px rgba(0,0,0,.15); transition: transform 160ms var(--ease-out); }
+  .sharebtn { display:inline-flex !important; align-items:center; gap:7px; background:var(--raised) !important; color:var(--ink) !important; border:1px solid var(--line2) !important; padding:10px 16px !important; font-size:14px !important; transition: transform 160ms var(--ease-out), background .15s; }
+  .sharebtn:hover { background:var(--hover) !important; }
   .sharebtn:active { transform: scale(0.97); }
   .sub3 { font-size:14px; margin:16px 0 6px; padding-top:12px; border-top:1px solid var(--line); }
   .actions button { font-size:13px; font-weight:600; padding:7px 12px; border:1px solid var(--line); border-radius:999px; background:var(--card2); color:var(--ink); cursor:pointer; font-family:inherit; }
@@ -446,7 +442,8 @@ function minis(r) {
     + `<details class="more how"><summary>How the bar works</summary><div class="why">Each source gets its own score from 0% (all bearish) to 100% (all bullish). `
     + `The big bar is the plain average of the sources that have something to say today. `
     + `65% or more reads Bullish, 55 to 64% Leaning bullish, 45 to 54% Neutral, 35 to 44% Leaning bearish, and under 35% Bearish. `
-    + `A reading from only 1 or 2 sources is shown but left out of the rankings.</div></details>`;
+    + `To make the most bullish or bearish lists, a stock needs 3 or more of news, analysts, insider buying, big investors and social media, `
+    + `with at least 2 of them leaning the same way and none leaning the other way. Short-sale volume and routine insider selling don't count there.</div></details>`;
 }
 
 function why(r) {
@@ -657,6 +654,17 @@ function chartDays(col, vcol) {
   });
   return days;
 }
+// when the last recorded price is from: before 9:30 New York time it's still the previous close
+const nyClock = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", minute: "2-digit", hourCycle: "h23" });
+function priceAsOf(ts) {
+  if (!ts) return "";
+  const d = new Date(ts * 1000), day = nyDay.format(d), [h, m] = nyClock.format(d).split(":").map(Number), mins = h * 60 + m;
+  if (mins >= 16 * 60) return `${niceDay(day, true)} close`;
+  if (mins >= 9 * 60 + 30) return `${niceDay(day, true)}, ${nyClock.format(d)} New York time`;
+  const prev = new Date(day + "T12:00:00Z");
+  do prev.setUTCDate(prev.getUTCDate() - 1); while ([0, 6].includes(prev.getUTCDay()));
+  return `${niceDay(prev.toISOString().slice(0, 10), true)} close`;
+}
 function emaOf(v, n) { const k = 2 / (n + 1), out = []; v.forEach((x, i) => out.push(i ? x * k + out[i - 1] * (1 - k) : x)); return out; }
 function drawChart() {
   const L = window.LightweightCharts, [col, vcol, title] = SERIES[cs.kind], box = cs.box;
@@ -722,10 +730,12 @@ function drawChart() {
   }
   // the real stock price, as a thin grey line on its own (left) scale
   const pm = new Map();
-  for (const x of cs.data.r) if (x[8] != null) pm.set(nyDay.format(new Date(x[0] * 1000)), x[8]);
+  let lastTs = 0;
+  for (const x of cs.data.r) if (x[8] != null) { pm.set(nyDay.format(new Date(x[0] * 1000)), x[8]); lastTs = Math.max(lastTs, x[0]); }
+  const asof = priceAsOf(lastTs);
   const pdata = [...pm.entries()].filter(([d]) => d >= ds[0].time).sort().map(([time, value]) => ({ time, value }));
   if (pdata.length >= 2) {
-    chart.addLineSeries({ priceScaleId: "left", color: muted, lineWidth: 1, priceLineVisible: false, title: "Price", crosshairMarkerVisible: false }).setData(pdata);
+    chart.addLineSeries({ priceScaleId: "left", color: muted, lineWidth: 1, priceLineVisible: false, title: `Price, ${asof}`, crosshairMarkerVisible: false }).setData(pdata);
     chart.priceScale("left").applyOptions({ visible: true, scaleMargins: { top: 0.1, bottom: 0.25 } });
   }
   const ev = cs.kind === "overall" ? [...(cs.data.e || [])] : [];
@@ -751,23 +761,27 @@ function drawChart() {
   note.textContent = (ds.length < 10 ? `Recording started ${niceDay(first, true)}, and the chart fills in day by day. `
       : cs.kind !== "short" && first < "2026-12-16" ? "Days before Dec 16 are rebuilt from past headlines, posts and filings. " : "")
     + "Each candle is one trading day and opens where the day before closed. " + (cs.kind === "short" ? "There is one reading a day, after the close. " : "")
-    + "0% means all bearish and 100% means all bullish. The candles aren't the stock price" + (pdata.length >= 2 ? ", which is the thin grey line." : ".");
+    + "0% means all bearish and 100% means all bullish. The candles aren't the stock price" + (pdata.length >= 2
+      ? `, which is the thin grey line. That line comes from our updates (latest: ${asof}), so it can lag. The live price is in the box above.` : ".");
 }
 
-// ---- stock price: TradingView's free Symbol Info widget (delayed quotes; their script loads only when a stock is opened)
+// ---- stock price: TradingView's free Symbol Info widget (delayed quotes, plus pre- and after-market prices
+// outside regular hours). Their script loads only when a stock is opened.
+let tvLoaded = false;
 function priceWidget(el, r) {
   if (!el) return;
   const t = r.ticker;
   if (!r.ex) { el.remove(); return; }  // not on our list of active US listings: show no quote rather than a wrong one
-  el.innerHTML = `<div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>`
-    + `<div class="tradingview-widget-copyright"><a href="https://www.tradingview.com/" rel="noopener nofollow" target="_blank">${esc(t)} price by TradingView</a></div></div>`;
-  const sc = document.createElement("script");
-  sc.src = "https://s3.tradingview.com/external-embedding/embed-widget-single-quote.js";
-  sc.async = true;
-  sc.textContent = JSON.stringify({ symbol: `${r.ex}:${t.replace("-", ".")}`, width: "100%", locale: "en", colorTheme: "dark", isTransparent: true });
-  el.firstElementChild.appendChild(sc);
-  const ok = () => el.querySelector("iframe") && el.classList.add("ready");
-  new MutationObserver((_, o) => { if (ok()) o.disconnect(); }).observe(el, { childList: true, subtree: true });
+  if (!tvLoaded) {
+    tvLoaded = true;
+    const sc = document.createElement("script");
+    sc.type = "module"; sc.src = "https://widgets.tradingview-widget.com/w/en/tv-symbol-info.js";
+    document.head.appendChild(sc);
+  }
+  el.innerHTML = `<tv-symbol-info symbol="${r.ex}:${t.replace("-", ".")}" theme="dark" transparent></tv-symbol-info>`;  // the widget shows its own TradingView credit
+  const w = el.firstElementChild;
+  const ok = () => w.getBoundingClientRect().height > 20 && el.classList.add("ready");
+  const ro = new ResizeObserver(() => { if (ok()) ro.disconnect(); }); ro.observe(w);
   setTimeout(() => { if (!el.classList.contains("ready")) el.classList.add("gone"); }, 8000);  // blocked or slow: no blank gap
 }
 
@@ -905,14 +919,15 @@ if (!rows.length) {
     $("moves-hint").innerHTML = `Biggest swings in the bar since <span class="when">${niceDay(DATA.prev_date)}</span>`;
     fill("moves", moves);
   }
-  const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5 };
+  const rank = { "Big investor moving in": 0, "Insiders buying quietly": 0, "Bad news, insiders buying": 1, "Squeeze watch": 2, "Hype warning": 3, "Everything bullish": 4, "Everything bearish": 5, "Earnings hype": 6, "Just reported": 7 };
   fill("flagged", rows.filter(r => (r.flags || []).some(f => f.label in rank))
     .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 6));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
     .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
-  const solid = scored.filter(r => sources(r) >= 3);  // rankings only for readings resting on 3+ sources
-  const ranked = { bulls: solid.filter(r => r.scores.overall >= 55).sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
-                   bears: solid.filter(r => r.scores.overall < 45).sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
+  // rankings use the scorecard's rule (score.pick): 3+ main sources, 2+ agreeing, none against
+  const side = k => rows.filter(r => r.pick && r.pick[0] === k);
+  const ranked = { bulls: side("bull").sort((a, b) => b.pick[1] - a.pick[1]).slice(0, 6),
+                   bears: side("bear").sort((a, b) => a.pick[1] - b.pick[1]).slice(0, 6) };
   window.rankTab = k => {
     ["bulls", "bears"].forEach(x => $("tab-" + x).setAttribute("aria-selected", x === k));
     syncTabs($("tab-bulls").parentElement);
