@@ -46,7 +46,7 @@
   .logo img { display:block; height:84px; width:auto; -webkit-mask-image:linear-gradient(#000 62%, transparent 100%); mask-image:linear-gradient(#000 62%, transparent 100%);
     animation:logoin 600ms var(--ease-out) both; }
   @keyframes logoin { from { opacity:0; transform:scale(.96) translateY(6px); } }
-  @media (max-width:480px) { .logo img { height:72px; } .logo { margin-bottom:-40px; } }
+  @media (max-width:480px) { .logo img { height:92px; -webkit-mask-image:linear-gradient(#000 78%, transparent 100%); mask-image:linear-gradient(#000 78%, transparent 100%); } .logo { margin-bottom:-38px; } }
   @media (prefers-reduced-motion: reduce) { .logo img { animation:none; } }
   h1 { position:relative; z-index:1; margin:0; font-size: clamp(28px, 5.5vw, 38px); letter-spacing:-0.02em;
     text-shadow:0 2px 6px rgba(13,16,22,.9), 0 4px 18px rgba(13,16,22,.8);
@@ -95,7 +95,6 @@
   #focus { margin: 10px 0 26px; }
   .market { max-width:620px; margin:14px auto 4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
   .market .head { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .mstamp { font-size:12px; color:var(--muted); padding:3px 9px; border-radius:999px; background:var(--card2); white-space:nowrap; }
   .market .ttl { font-size:13px; font-weight:800; text-transform:uppercase; letter-spacing:.06em; color:var(--ink2); }
   .market .lvl { font-size:22px; font-weight:800; margin:2px 0 8px; }
   .market .note { font-size:14px; margin:8px 0 2px; color:var(--ink2); }
@@ -170,6 +169,14 @@
   details.more[open] summary::after { transform:translateY(1px) rotate(-135deg); }
   :focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
   .card:focus-visible { outline-offset:3px; }
+  .open { all:unset; cursor:pointer; } .open:focus-visible { outline:none; }
+  .card:has(.open:focus-visible) { outline:3px solid var(--focus); outline-offset:3px; }
+  .skip { position:absolute; left:8px; top:8px; z-index:50; display:flex; gap:6px; flex-wrap:wrap; transform:translateY(-200%); }
+  .skip:focus-within { transform:none; }
+  .skip a { background:var(--raised); color:var(--ink); border:1px solid var(--line2); border-radius:999px; padding:8px 14px; font-weight:700; text-decoration:none; }
+  .ctable table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-top:8px; }
+  .ctable th, .ctable td { padding:4px 12px 4px 0; text-align:right; } .ctable th:first-child, .ctable td:first-child { text-align:left; }
+  .ctable th { color:var(--muted); font-weight:600; }
   details.more::details-content { opacity:0; block-size:0; overflow:hidden;
     transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
   details.more[open]::details-content { opacity:1; block-size:auto; }
@@ -326,6 +333,7 @@
 </style>
 </head>
 <body>
+<nav class="skip" aria-label="Jump to"><a href="#sec-flag">Worth a look</a><a href="#sec-hot">Trending</a><a href="#sec-rank">Strongest readings</a><a href="#sec-score">Scorecard</a></nav>
 <header>
   <a class="logo" href="./" aria-label="Bull vs Bear home"><img src="logo.webp" alt="" width="464" height="390" decoding="async" fetchpriority="high"></a>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
@@ -350,9 +358,9 @@
   <div id="market"></div>
   <section id="sec-moves" hidden><h2>Biggest moves</h2><p class="hint" id="moves-hint"></p><div class="grid" id="moves"></div></section>
   <section id="sec-pro" hidden><h2>Pro investor of the day</h2><p class="hint">What a famous investor bought and sold last quarter, from their SEC filing.</p><div id="pro"></div></section>
-  <section><h2>Worth a look today</h2><p class="hint">Something unusual is going on. Tap a tag to see what.</p><div class="grid" id="flagged"></div></section>
-  <section><h2>Trending on Reddit</h2><p class="hint">Biggest jump in Reddit mentions since yesterday.</p><div class="grid" id="hot"></div></section>
-  <section><h2>Strongest readings</h2>
+  <section id="sec-flag"><h2>Worth a look today</h2><p class="hint">Something unusual is going on. Tap a tag to see what.</p><div class="grid" id="flagged"></div></section>
+  <section id="sec-hot"><h2>Trending on Reddit</h2><p class="hint">Biggest jump in Reddit mentions since yesterday.</p><div class="grid" id="hot"></div></section>
+  <section id="sec-rank"><h2>Strongest readings</h2>
     <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-bulls" aria-selected="true" onclick="rankTab('bulls')">Most bullish</button><button type="button" role="tab" id="tab-bears" aria-selected="false" onclick="rankTab('bears')">Most bearish</button></div>
     <div class="grid" id="ranked" role="tabpanel"></div></section>
   <section id="sec-score" hidden><h2>Scorecard</h2><p class="hint">Do the bars work? Every evening we note the 10 most bullish and the 10 most bearish stocks. We check how their prices did 1 week and 4 weeks later, buying at the next day's close, and compare them with every stock we cover. If the bullish picks don't beat the bearish ones, you'll see it here.</p><div id="score"></div></section>
@@ -411,12 +419,12 @@ function moved(r, k) {
 // one source as a bar growing from the middle: right/green = pulling bullish, left/red = pulling bearish
 // one source row, laid out like the big bar: bull % on the left, bear % on the right, the bigger side stands out
 // one source row, like the big bar: bull % left, bear % right. If it moved since the comparison day,
-// a small badge sits on the split like a slider handle: "▲n", green when bull grew, red when bear grew.
+// a small badge sits on the split like a slider handle: "+n bull" in green or "+n bear" in red.
 function pull(label, p, c = 0, i = 0) {
   const lead = p > 50 ? "bull" : p < 50 ? "bear" : "";
   const n = Math.abs(c), since = niceDay(DATA.prev_date), dir = c > 0 ? "up" : "dn";
   const aria = `${label}: ${p}% bullish, ${100 - p}% bearish` + (c ? `, ${c > 0 ? "bull" : "bear"} up ${n} since ${since}` : "");
-  const knob = c ? `<span class="knob ${dir}" style="left:${Math.max(7, Math.min(93, p))}%" title="${c > 0 ? "Bull" : "Bear"} up ${n} since ${since} (was ${p - c}% bull)">▲${n}</span>` : "";
+  const knob = c ? `<span class="knob ${dir}" style="left:${Math.max(9, Math.min(91, p))}%" title="${c > 0 ? "Bull" : "Bear"} up ${n} since ${since} (was ${p - c}% bull)">+${n} ${c > 0 ? "bull" : "bear"}</span>` : "";
   return `<div class="pull" style="--d:${i * 40}ms"><div>${label}</div>`
     + `<div class="v up"><span${lead === "bull" ? ' class="lead"' : ""}>${p}%<span class="w"> bull</span></span></div>`
     + `<div class="track" role="img" aria-label="${aria}"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100 - p}%"></div>${knob}</div>`
@@ -616,7 +624,7 @@ async function loadChart(t, box) {
       <div class="ctools"><span>${[["1M", 22], ["3M", 66], ["All", 0]].map(([l, n]) =>
         `<button type="button" data-r="${n}" onclick="setChart({range:${n}})">${l}</button>`).join("")}</span>
       <span><button type="button" data-o="ema" onclick="setChart({ema:!cs.ema})">EMA</button><button type="button" data-o="vol" onclick="setChart({vol:!cs.vol})">Volume</button></span></div>
-      <p class="cnote"></p><ul class="events"></ul>`;
+      <p class="cnote"></p><ul class="events"></ul><details class="more ctable"><summary>Show as a table</summary><div></div></details>`;
     drawChart();
   } catch (e) { box.innerHTML = `<p class="cnote">Couldn't load the chart. Try again later.</p>`; }
 }
@@ -658,6 +666,11 @@ function drawChart() {
   box.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === cs.range));
   box.querySelectorAll("[data-o]").forEach(b => b.setAttribute("aria-pressed", !!cs[b.dataset.o]));
   let ds = chartDays(col, vcol);
+  // today's candle ends on the bar's value, so the chart and the bar above it never disagree
+  const now = by[cs.t] && by[cs.t].scores[cs.kind], last = ds.at(-1);
+  if (now != null && last && last.time === DATA.date && last.close !== now) {
+    last.vals.push(now); last.close = now; last.high = Math.max(last.high, now); last.low = Math.min(last.low, now);
+  }
   if (cs.range) ds = ds.slice(-cs.range);
   if (chart) { chart.remove(); chart = null; }
   const el = box.querySelector(".chart"), note = box.querySelector(".cnote");
@@ -723,6 +736,14 @@ function drawChart() {
       return t && { time: t, position: "belowBar", shape: "circle", color: MK[e[1]] || MK.congress, size: 1 };
     }).filter(Boolean).sort((a, b) => a.time < b.time ? -1 : 1));
   }
+  const chartEl = box.querySelector(".chart");
+  chartEl.setAttribute("role", "img");
+  chartEl.setAttribute("aria-label", `${title} for ${cs.t}, ${ds.length} trading days: from ${ds[0].open}% to ${ds.at(-1).close}% bullish, `
+    + `high ${Math.max(...ds.map(d => d.high))}%, low ${Math.min(...ds.map(d => d.low))}%. A table is below.`);
+  box.querySelector(".ctable div").innerHTML = `<table><caption class="sr">${title}, % bullish per day</caption>`
+    + `<tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Close</th><th scope="col">High</th><th scope="col">Low</th></tr>`
+    + ds.slice(-22).reverse().map(d => `<tr><td>${niceDay(d.time)}</td><td>${d.open}%</td><td>${d.close}%</td><td>${d.high}%</td><td>${d.low}%</td></tr>`).join("")
+    + `</table>`;
   box.querySelector(".events").innerHTML = ev.slice(-5).reverse().map(e =>
     `<li><span class="d">${e[0]}</span><span style="color:${MK[e[1]] || MK.congress}">●</span> ${esc(e[2])}</li>`).join("");
   chart.timeScale().fitContent();
@@ -751,8 +772,8 @@ function priceWidget(el, r) {
 }
 
 function card(r, big) {
-  return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish, from ${sources(r)} of ${Object.keys(DATA.components).length} sources" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
-    <div class="top">${big ? `<h2 class="tk" tabindex="-1">${esc(r.ticker)}${star(r)}</h2>` : `<div class="tk">${esc(r.ticker)}${star(r)}</div>`}<div class="nm">${esc(r.name)}</div></div>
+  return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `onclick="show('${r.ticker}')"`}>
+    <div class="top">${big ? `<h2 class="tk" tabindex="-1">${esc(r.ticker)}${star(r)}</h2>` : `<div class="tk"><button type="button" class="open" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish, from ${sources(r)} of ${Object.keys(DATA.components).length} sources" onclick="event.stopPropagation(); show('${r.ticker}')">${esc(r.ticker)}</button>${star(r)}</div>`}<div class="nm">${esc(r.name)}</div></div>
     ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}${big ? "" : `<span class="srcs">${sources(r)} of ${Object.keys(DATA.components).length} sources</span>`}</div>${big ? arena(r.scores.overall) : tug(r.scores.overall)}${chips(r)}
     ${big ? minis(r) + `<div class="chartbox"></div>`
       + `<h3 class="sub3">What's behind it</h3><div class="why">${why(r)}</div>`
@@ -850,12 +871,16 @@ function marketPanel() {
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
     if (h.length) f.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} <a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a></span>`).join("<br>"));
   }
-  return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div>${m.spx ? `<span class="mstamp" title="Market data from the ${esc(m.spx.date)} close">${niceDay(m.spx.date, true)} close</span>` : ""}</div>
+  return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div></div>
     <div class="lvl">${esc(mood.label)}</div>${arena(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows || ""}
-    <details class="more"><summary>S&amp;P 500, fear gauge &amp; inflation</summary><div class="why">${f.join("<br>")}</div></details></div>`;
+    <details class="more"><summary>S&amp;P 500, fear gauge &amp; inflation</summary><div class="why">${f.join("<br>")}${m.spx ? `<br><span class="cnote">Prices from the ${niceDay(m.spx.date)} close.</span>` : ""}</div></details></div>`;
 }
 
-function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
+function fill(id, list) {
+  const cols = getComputedStyle($(id)).gridTemplateColumns.split(" ").length || 1;
+  if (list.length > cols) list = list.slice(0, list.length - list.length % cols);  // full rows only
+  $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`;
+}
 
 const arenaIO = "IntersectionObserver" in window && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)));
 new MutationObserver(() => arenaIO && document.querySelectorAll(".arena:not([data-io])").forEach(a => { a.dataset.io = 1; arenaIO.observe(a); }))

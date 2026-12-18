@@ -13,7 +13,7 @@ Big-investor stakes (13D/13G) are left out of rebuilt days. Results land in cach
   .venv\\Scripts\\python -m sentiment.backfill rest     # Reddit, Bluesky, analysts, insiders
   .venv\\Scripts\\python -m sentiment.backfill merge    # write into series/
 """
-import datetime as dt, json, os, sys, time
+import glob, datetime as dt, json, os, sys, time
 from . import finra, news, reddit, bluesky, sec_insiders, analysts, series
 from .common import CACHE, cached_json, get, sec_user_agent
 from .score import news_pct, social_pct, analyst_points, analyst_recentre, insider_pct
@@ -72,7 +72,11 @@ def run_news(days):
     key = analysts.api_key()
     start, end = days[0] - dt.timedelta(days=7), days[-1]
     ts = tickers()
+    names = {}  # company names from the saved snapshots, newest last, so only headlines naming the company count
+    for f in sorted(glob.glob(os.path.join(os.path.dirname(CACHE), "history", "*.json"))):
+        names.update({r["ticker"]: r["name"] for r in json.load(open(f, encoding="utf-8"))["rows"]})
     for n, t in enumerate(ts, 1):
+        rel = news.about(t, names.get(t) or t)
         hs, seen, cur = [], set(), end
         try:
             while cur >= start:
@@ -91,7 +95,7 @@ def run_news(days):
         out = {}
         for d in days:
             lo = (d - dt.timedelta(days=7)).isoformat()
-            win = sorted((h for h in hs if lo <= h["date"] <= d.isoformat()), key=lambda h: h["date"], reverse=True)[:20]
+            win = sorted((h for h in hs if lo <= h["date"] <= d.isoformat() and rel(h["title"])), key=lambda h: h["date"], reverse=True)[:20]
             if win:
                 x = news.summarize([dict(h) for h in win])
                 out[d.isoformat()] = [news_pct(x), x["n"]]
@@ -189,8 +193,8 @@ def merge(days):
         for d in days:
             ds = d.isoformat()
             rows = by_day.get(ds, [])
-            if any(x[1] is not None for x in rows):
-                continue  # a real or already-rebuilt reading exists
+            if ds >= FIRST_LIVE:
+                continue  # real readings are never overwritten; rebuilt days before launch are redone
             news_v, news_n = (nw.get(ds) or [None, None])
             soc, svol, ana, ins = (rs.get(ds) or [None, None, None, None])
             ana = analyst_recentre(ana)  # stored as raw points (same as the old analyst %)

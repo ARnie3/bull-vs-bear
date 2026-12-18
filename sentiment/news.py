@@ -88,13 +88,18 @@ def about(ticker, name):
     return lambda title: bool(rx_t.search(title) or any(r.search(title) for r in rx_n))
 
 
-def fetch(tickers, days=7, log=print):
-    """{ticker: dict(n, pos, neg, avg, top_pos, top_neg)} from headlines in the last `days` days."""
+def fetch(tickers, days=7, log=print, names=None):
+    """{ticker: dict(n, pos, neg, avg, top_pos, top_neg)} from headlines in the last `days` days.
+    With names ({ticker: company name}), only headlines that name the company count: a ticker's feed
+    also carries general market stories ("3 reasons to claim Social Security at 62" under NVDA)."""
     since = (dt.date.today() - dt.timedelta(days=days)).isoformat()
     out = {}
     for n, t in enumerate(tickers, 1):
         try:
             hs = [h for h in headlines(t) if not h["date"] or h["date"] >= since]
+            if names is not None:
+                rel = about(t, names.get(t) or t)
+                hs = [h for h in hs if rel(h["title"])]
         except Exception as e:
             log(f"  {t}: news failed ({e})"); continue
         if hs:

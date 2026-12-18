@@ -49,7 +49,7 @@ def events(r, today):
         d = a["strong_buy"] + a["buy"] - a["buys_3m_ago"]
         if abs(d) >= 3:
             out.append([today[:8] + "01", "analysts",
-                        f"Analysts {'upgrading' if d > 0 else 'cutting'}: {d:+d} buy ratings vs 3 months ago"])
+                        f"Analysts {'upgrading' if d > 0 else 'cutting'}: {abs(d)} {'more' if d > 0 else 'fewer'} buy ratings than 3 months ago"])
     for m in r.get("pros") or []:
         if m["act"] in ("new", "sold") and m.get("filed"):
             out.append([m["filed"], "fund", f"{m['person']}: {'new position' if m['act'] == 'new' else 'sold all'}"

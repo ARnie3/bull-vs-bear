@@ -14,7 +14,7 @@ from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
 
 # 2026-12-18: analysts re-centred on their usual optimism; chatter volume no longer counted as social tone.
 # Day-over-day changes across that date would be the rule change, not the market, so they're hidden once.
-RULES_CHANGED, RULES_TOUCHED = "2026-12-18", ("analysts", "social")
+RULES_CHANGED, RULES_TOUCHED = "2026-12-18", ("analysts", "social", "news")
 from .common import ROOT, setting
 
 FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
@@ -156,7 +156,8 @@ def main():
         ins = {}
 
     log("news headlines (Yahoo Finance RSS)...")
-    nws = news.fetch(universe, log=log)
+    names = {t: nice_name((ins.get(t) or {}).get("company") or (buzz.get(t) or {}).get("name") or t) for t in universe}
+    nws = news.fetch(universe, log=log, names=names)
 
     log("market mood (Cboe, BLS, market headlines)...")
     mkt = market.fetch(log=log)
@@ -212,7 +213,7 @@ def main():
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
         if prev_day and prev_day < RULES_CHANGED:  # the baseline was scored by the old rules: no fake moves
             change = None; moved = {k: v for k, v in moved.items() if k not in RULES_TOUCHED}
-        name = nice_name((raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t)
+        name = names[t]
         nw = raw["news"]
         if nw:  # show only headlines that name the company (a ticker's feed also carries general market stories)
             rel = news.about(t, name)
