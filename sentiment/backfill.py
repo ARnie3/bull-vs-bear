@@ -18,8 +18,9 @@ from . import finra, news, reddit, bluesky, sec_insiders, analysts, series
 from .common import CACHE, cached_json, get, sec_user_agent
 from .score import news_pct, social_pct, analyst_points, analyst_recentre, insider_pct
 
-DAYS = 30
-FIRST_LIVE = "2026-12-16"  # first day with real readings
+DAYS = 31
+FIRST_LIVE = "2026-12-16"  # first evening snapshot (its list of Bluesky names is reused)
+REBUILD_UNTIL = "2026-12-17"  # first day with real overall readings; days before it are rebuilt
 OUT = os.path.join(CACHE, "backfill")
 
 
@@ -28,7 +29,7 @@ def log(*a):
 
 
 def trading_days():
-    out, d = [], dt.date.fromisoformat(FIRST_LIVE) - dt.timedelta(days=1)
+    out, d = [], dt.date.fromisoformat(REBUILD_UNTIL) - dt.timedelta(days=1)
     while len(out) < DAYS:
         if d.weekday() < 5 and finra._day(d.strftime("%Y%m%d")):
             out.append(d)
@@ -193,7 +194,7 @@ def merge(days):
         for d in days:
             ds = d.isoformat()
             rows = by_day.get(ds, [])
-            if ds >= FIRST_LIVE:
+            if ds >= REBUILD_UNTIL:
                 continue  # real readings are never overwritten; rebuilt days before launch are redone
             news_v, news_n = (nw.get(ds) or [None, None])
             soc, svol, ana, ins = (rs.get(ds) or [None, None, None, None])

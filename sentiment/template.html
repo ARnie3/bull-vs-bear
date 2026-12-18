@@ -185,9 +185,6 @@
   .skip { position:absolute; left:8px; top:8px; z-index:50; display:flex; gap:6px; flex-wrap:wrap; transform:translateY(-200%); }
   .skip:focus-within { transform:none; }
   .skip a { background:var(--raised); color:var(--ink); border:1px solid var(--line2); border-radius:999px; padding:8px 14px; font-weight:700; text-decoration:none; }
-  .ctable table { border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; margin-top:8px; }
-  .ctable th, .ctable td { padding:4px 12px 4px 0; text-align:right; } .ctable th:first-child, .ctable td:first-child { text-align:left; }
-  .ctable th { color:var(--muted); font-weight:600; }
   details.more::details-content { opacity:0; block-size:0; overflow:hidden;
     transition: block-size 200ms var(--ease-out), opacity 200ms var(--ease-out), content-visibility 200ms allow-discrete; }
   details.more[open]::details-content { opacity:1; block-size:auto; }
@@ -632,7 +629,7 @@ async function loadChart(t, box) {
       <div class="ctools"><span>${[["1M", 22], ["3M", 66], ["All", 0]].map(([l, n]) =>
         `<button type="button" data-r="${n}" onclick="setChart({range:${n}})">${l}</button>`).join("")}</span>
       <span><button type="button" data-o="ema" onclick="setChart({ema:!cs.ema})">EMA</button><button type="button" data-o="vol" onclick="setChart({vol:!cs.vol})">Volume</button></span></div>
-      <p class="cnote"></p><ul class="events"></ul><details class="more ctable"><summary>Show as a table</summary><div></div></details>`;
+      <p class="cnote"></p><ul class="events"></ul>`;
     drawChart();
   } catch (e) { box.innerHTML = `<p class="cnote">Couldn't load the chart. Try again later.</p>`; }
 }
@@ -760,17 +757,13 @@ function drawChart() {
   const chartEl = box.querySelector(".chart");
   chartEl.setAttribute("role", "img");
   chartEl.setAttribute("aria-label", `${title} for ${cs.t}, ${ds.length} trading days: from ${ds[0].open}% to ${ds.at(-1).close}% bullish, `
-    + `high ${Math.max(...ds.map(d => d.high))}%, low ${Math.min(...ds.map(d => d.low))}%. A table is below.`);
-  box.querySelector(".ctable div").innerHTML = `<table><caption class="sr">${title}, % bullish per day</caption>`
-    + `<tr><th scope="col">Day</th><th scope="col">Open</th><th scope="col">Close</th><th scope="col">High</th><th scope="col">Low</th></tr>`
-    + ds.slice(-22).reverse().map(d => `<tr><td>${niceDay(d.time)}</td><td>${d.open}%</td><td>${d.close}%</td><td>${d.high}%</td><td>${d.low}%</td></tr>`).join("")
-    + `</table>`;
+    + `high ${Math.max(...ds.map(d => d.high))}%, low ${Math.min(...ds.map(d => d.low))}%.`);
   box.querySelector(".events").innerHTML = ev.slice(-5).reverse().map(e =>
     `<li><span class="d">${e[0]}</span><span style="color:${MK[e[1]] || MK.congress}">●</span> ${esc(e[2])}</li>`).join("");
   chart.timeScale().fitContent();
   const first = ds[0].time;
   note.textContent = (ds.length < 10 ? `Recording started ${niceDay(first, true)}, and the chart fills in day by day. `
-      : cs.kind !== "short" && first < "2026-12-16" ? "Days before Dec 16 are rebuilt from past headlines, posts and filings. " : "")
+      : cs.kind !== "short" && first < "2026-12-17" ? "Days before Dec 17 are rebuilt from past headlines, posts and filings. " : "")
     + "Each candle is one trading day and opens where the day before closed. " + (cs.kind === "short" ? "There is one reading a day, after the close. " : "")
     + "0% means all bearish and 100% means all bullish. The candles aren't the stock price" + (pdata.length >= 2
       ? `, which is the thin grey line. That line comes from our updates (latest: ${asof}), so it can lag. The live price is in the box above.` : ".");
