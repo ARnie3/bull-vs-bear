@@ -29,13 +29,28 @@ def news_pct(n):
     return round(100 * (n["pos"] + 1) / (n["pos"] + n["neg"] + 2))
 
 
-def analyst_pct(a):
-    """Wall Street's average stance: strong buy counts 100, buy 80, hold 50, sell 20, strong sell 0.
-    (Analysts lean positive in general, so 70% is roughly 'normal'.)"""
+ANALYST_NORMAL = 75  # Wall Street rarely says sell: the typical stock scores about 75 points (median 74, Dec 2026)
+
+
+def analyst_points(a):
+    """Wall Street's average stance in points: strong buy 100, buy 80, hold 50, sell 20, strong sell 0."""
     if not a:
         return None
-    pts = 100 * a["strong_buy"] + 80 * a["buy"] + 50 * a["hold"] + 20 * a["sell"]
-    return round(pts / a["total"])
+    return round((100 * a["strong_buy"] + 80 * a["buy"] + 50 * a["hold"] + 20 * a["sell"]) / a["total"])
+
+
+def analyst_recentre(pts):
+    """Measure analysts against their own normal, so a typical stock reads 50% instead of a free bullish 75%.
+    Above normal, each point counts double (75 -> 50%, 87 -> 74%, 100 -> 100%); below, it scales down to 0."""
+    if pts is None:
+        return None
+    v = 50 + (pts - ANALYST_NORMAL) * 50 / (100 - ANALYST_NORMAL) if pts >= ANALYST_NORMAL else pts * 50 / ANALYST_NORMAL
+    return round(max(0, min(100, v)))
+
+
+def analyst_pct(a):
+    """Analysts vs their usual optimism (see analyst_recentre)."""
+    return analyst_recentre(analyst_points(a))
 
 
 def short_pct(f):
@@ -70,17 +85,18 @@ def bluesky_pct(b):
 def reddit_pct(r):
     """Reddit opinion: average tone of r/wallstreetbets comments over 3 days (Tradestie), from about -0.3
     (gloomy) to +0.3 (upbeat). A tone of +0.1 gives about 69%, -0.1 about 31%. Needs 10+ comments.
-    Tickers WallStreetBets isn't talking about fall back to rising/fading chatter (buzz_pct)."""
+    No fallback to rising/fading chatter: more talk isn't more bullish (it spikes in a panic too).
+    Chatter is still shown, and used by the flags, as attention."""
     if not r:
         return None
     o = r.get("opinion")
     if o and o["comments"] >= 10:
         return round(max(15, min(85, 50 + 50 * math.tanh(4 * o["score"]))))
-    return buzz_pct(r.get("buzz"))
+    return None
 
 
 def social_pct(x):
-    """Social media: Reddit (WallStreetBets tone, or rising/fading chatter) and Bluesky posts, averaged."""
+    """Social media tone: WallStreetBets comments and Bluesky posts, averaged (chatter volume isn't tone)."""
     if not x:
         return None
     vals = [v for v in (reddit_pct(x.get("reddit")), bluesky_pct(x.get("bluesky"))) if v is not None]

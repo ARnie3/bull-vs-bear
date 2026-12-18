@@ -16,7 +16,7 @@ Big-investor stakes (13D/13G) are left out of rebuilt days. Results land in cach
 import datetime as dt, json, os, sys, time
 from . import finra, news, reddit, bluesky, sec_insiders, analysts, series
 from .common import CACHE, cached_json, get, sec_user_agent
-from .score import news_pct, social_pct, analyst_pct, insider_pct
+from .score import news_pct, social_pct, analyst_points, analyst_recentre, insider_pct
 
 DAYS = 30
 FIRST_LIVE = "2026-12-16"  # first day with real readings
@@ -155,7 +155,7 @@ def run_rest(days):
                 r = past[-1]
                 c = {k: int(r.get(k) or 0) for k in ("strongBuy", "buy", "hold", "sell", "strongSell")}
                 if sum(c.values()):
-                    ana = analyst_pct(dict(strong_buy=c["strongBuy"], buy=c["buy"], hold=c["hold"], sell=c["sell"],
+                    ana = analyst_points(dict(  # raw points; merge re-centres themstrong_buy=c["strongBuy"], buy=c["buy"], hold=c["hold"], sell=c["sell"],
                                            strong_sell=c["strongSell"], total=sum(c.values())))
             # insiders over the 90 days before (planned 10b5-1 sales not counted, like the live bar)
             ins = None
@@ -192,6 +192,7 @@ def merge(days):
                 continue  # a real or already-rebuilt reading exists
             news_v, news_n = (nw.get(ds) or [None, None])
             soc, svol, ana, ins = (rs.get(ds) or [None, None, None, None])
+            ana = analyst_recentre(ana)  # stored as raw points (same as the old analyst %)
             short = next((x[4] for x in rows if x[4] is not None), None)
             vals = [v for v in (news_v, soc, ana, ins, short) if v is not None]
             if not vals:

@@ -406,7 +406,7 @@ function why(r) {
     const buys = a.strong_buy + a.buy, sells = a.sell + a.strong_sell;
     let trend = "";
     if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` (${buys > a.buys_3m_ago ? "+" : ""}${buys - a.buys_3m_ago} buy ratings vs 3 months ago)`;
-    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}.`);
+    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell${trend}. Analysts are upbeat on most stocks, so the bar compares them with their usual optimism: a typical stock reads 50%.`);
   }
   const sh = r.short;
   if (sh) out.push(`<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, vs ${sh.base_pct}% normally (${sh.change_pp >= 0 ? "+" : ""}${sh.change_pp} pts). `

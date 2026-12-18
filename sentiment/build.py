@@ -10,6 +10,10 @@ import argparse, shutil, datetime as dt, json, os, re, sys, time
 import pandas as pd
 from . import listings, apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
 from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
+
+# 2026-12-18: analysts re-centred on their usual optimism; chatter volume no longer counted as social tone.
+# Day-over-day changes across that date would be the rule change, not the market, so they're hidden once.
+RULES_CHANGED, RULES_TOUCHED = "2026-12-18", ("analysts", "social")
 from .common import ROOT, setting
 
 FUNDS_FILE = os.path.join(ROOT, "data", "symbols", "nasdaqtraded.txt")
@@ -185,6 +189,8 @@ def main():
         # per-source moves since the same snapshot, only where both readings exist and it moved
         moved = {k: s[k] - ps[k] for k in COMPONENTS if s.get(k) is not None and ps.get(k) is not None and s[k] != ps[k]}
         change = s["overall"] - p if (p is not None and s["overall"] is not None) else None
+        if prev_day and prev_day < RULES_CHANGED:  # the baseline was scored by the old rules: no fake moves
+            change = None; moved = {k: v for k, v in moved.items() if k not in RULES_TOUCHED}
         name = (raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
         rows.append(dict(ticker=t, ex=lst.get(t), name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
