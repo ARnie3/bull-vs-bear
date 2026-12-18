@@ -155,7 +155,8 @@ def run_rest(days):
                 r = past[-1]
                 c = {k: int(r.get(k) or 0) for k in ("strongBuy", "buy", "hold", "sell", "strongSell")}
                 if sum(c.values()):
-                    ana = analyst_points(dict(  # raw points; merge re-centres themstrong_buy=c["strongBuy"], buy=c["buy"], hold=c["hold"], sell=c["sell"],
+                    # raw points; merge re-centres them
+                    ana = analyst_points(dict(strong_buy=c["strongBuy"], buy=c["buy"], hold=c["hold"], sell=c["sell"],
                                            strong_sell=c["strongSell"], total=sum(c.values())))
             # insiders over the 90 days before (planned 10b5-1 sales not counted, like the live bar)
             ins = None
