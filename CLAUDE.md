@@ -6,6 +6,9 @@ sales under pre-set 10b5-1 plans shown but not counted). Flags in `score.flags()
 Live: https://arnie3.github.io/bull-vs-bear/ (repo ARnie3/bull-vs-bear, nightly GitHub Actions 22:30 UTC weekdays;
 secrets SEC_USER_AGENT, FINNHUB_API_KEY). Local keys go in git-ignored `.env`. gh CLI here needs GH_CONFIG_DIR=.gh GDELT news API returned 429 from this machine on 2026-12-16; retry from the hosted job. Tone: friendly and clear for ordinary investors, not meme-y.
 Keep it light on analysis: rough, explainable rules in `sentiment/score.py`.
+Since 2026-12-18: analysts are re-centred on their usual optimism (75 points = 50%), and Reddit chatter
+volume no longer counts as social tone. Public scorecard (`sentiment/scorecard.py`, on the page): each
+evening's 10 most bullish/bearish picks vs all covered stocks, 1 and 4 weeks later, from recorded prices.
 ```
 .venv\Scripts\python -m sentiment.build [--top 300]   # writes site/index.html + history/<date>.json
 ```

@@ -246,6 +246,22 @@
     .ctools button:not([aria-pressed="true"]):hover, .pro .foot button:hover { background:#2a3140; border-color:var(--muted); }
   }
   a { color:#93c5fd; } .hl a { color:inherit; } .hl.up { color:var(--bull-t); } .hl.dn { color:var(--bear-t); }
+  .scg { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .sch { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .sch h3 { margin:0 0 12px; font-size:16px; display:flex; justify-content:space-between; align-items:baseline; }
+  .sch h3 span { font-size:12.5px; font-weight:500; color:var(--muted); }
+  .sts { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
+  .st { background:var(--card2); border-radius:10px; padding:10px; text-align:center; }
+  .st .sl { font-size:12px; color:var(--muted); font-weight:600; white-space:nowrap; }
+  .st .sv { font-size:22px; font-weight:800; font-variant-numeric:tabular-nums; margin-top:2px; }
+  .st.bu .sv { color:var(--bull-t); } .st.be .sv { color:var(--bear-t); } .st.al .sv { color:var(--ink); }
+  .sch .wait { margin:10px 0 0; font-size:13.5px; color:var(--ink2); }
+  .scp { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  .scp > div { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .scp b { width:100%; font-size:13.5px; } .scp b.bu { color:var(--bull-t); } .scp b.be { color:var(--bear-t); }
+  .tkc { font:inherit; font-size:12.5px; font-weight:700; padding:4px 10px; min-height:30px; border-radius:999px; border:1px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer; }
+  @media (hover:hover) and (pointer:fine) { .tkc:hover { border-color:var(--muted); } }
+  @media (max-width:640px) { .scg, .scp { grid-template-columns:1fr; } }
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
   .wobble { animation: fadein .3s var(--ease-out); }
@@ -297,6 +313,7 @@
   <section><h2>Strongest readings</h2>
     <div class="tabs" role="tablist"><button type="button" role="tab" id="tab-bulls" aria-selected="true" onclick="rankTab('bulls')">Most bullish</button><button type="button" role="tab" id="tab-bears" aria-selected="false" onclick="rankTab('bears')">Most bearish</button></div>
     <div class="grid" id="ranked" role="tabpanel"></div></section>
+  <section id="sec-score" hidden><h2>Scorecard: do the bars work?</h2><p class="hint">Every evening we note the 10 most bullish and 10 most bearish stocks, then check how their prices did 1 week and 4 weeks later (as if bought at the next day's close), next to every stock we cover. If the bullish picks don't beat the bearish ones, you'll see it here.</p><div id="score"></div></section>
 </main>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
 Data: S&amp;P 500 and VIX from Cboe · inflation from the US Bureau of Labor Statistics · headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades, 5%+ stakes and famous funds' holdings from SEC filings (Form 4, 13D/13G, 13F; tickers via OpenFIGI) · Congress trades via <a href="https://www.bargo.ai/free-apis/congress" target="_blank" rel="noopener">Bargo</a> · stock prices via Finnhub · charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts.</footer>
@@ -729,6 +746,23 @@ function spin() {
   }, 70);
 }
 
+// the scorecard: average price change of each evening's picks, 1 and 4 weeks on
+function scorePanel(sc) {
+  const pc = v => `${v > 0 ? "+" : ""}${v.toFixed(1)}%`;
+  const tile = (label, v, cls) => `<div class="st ${cls}"><div class="sl">${label}</div><div class="sv">${v == null ? "–" : pc(v)}</div></div>`;
+  const hz = sc.horizons.map(h => {
+    const name = h.h === 5 ? "After 1 week" : "After 4 weeks";
+    if (!h.n) return `<div class="sch"><h3>${name}</h3><p class="wait">First result on ${niceDay(h.first)}.</p></div>`;
+    return `<div class="sch"><h3>${name} <span>${h.n} evening${h.n > 1 ? "s" : ""}</span></h3>`
+      + `<div class="sts">${tile("Most bullish", h.bull, "bu")}${tile("Most bearish", h.bear, "be")}${tile("All stocks", h.all, "al")}</div>`
+      + `<p class="wait">Bullish picks beat bearish ones on ${h.wins} of ${h.n} evening${h.n > 1 ? "s" : ""}${h.n < 20 ? ". Too few to judge yet" : ""}.</p></div>`;
+  }).join("");
+  const l = sc.latest, chip = t => `<button type="button" class="tkc" onclick="show('${t}')">${esc(t)}</button>`;
+  const picks = l ? `<div class="scp"><div><b class="bu">Bullish picks, ${niceDay(l.day, true)}</b>${l.bulls.map(chip).join("")}</div>`
+    + `<div><b class="be">Bearish picks, ${niceDay(l.day, true)}</b>${l.bears.map(chip).join("")}</div></div>` : "";
+  return `<div class="scg">${hz}</div>${picks}<p class="hint" style="margin:12px 0 0 15px">Tracking since ${niceDay(sc.start)} (${sc.days} evening${sc.days > 1 ? "s" : ""} of picks). Average price change, equal amounts in each stock, no trading costs. Past results don't promise future ones.</p>`;
+}
+
 function marketPanel() {
   const m = DATA.market, mood = m && m.mood;
   if (!mood || mood.overall == null) return "";
@@ -768,6 +802,7 @@ if (!rows.length) {
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);
   renderMine();
+  if (DATA.scorecard) { $("sec-score").hidden = false; $("score").innerHTML = scorePanel(DATA.scorecard); }
   if (DATA.pros && DATA.pros.length) { $("sec-pro").hidden = false; $("pro").innerHTML = proPanel(); }
   const moves = rows.filter(r => r.change != null && Math.abs(r.change) >= 3).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 3);
   if (moves.length && DATA.prev_date) {

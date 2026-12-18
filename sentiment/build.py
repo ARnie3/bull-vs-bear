@@ -9,6 +9,7 @@ and history/<date>.json (a daily snapshot, for checking later whether the bars m
 import argparse, shutil, datetime as dt, json, os, re, sys, time
 import pandas as pd
 from . import listings, apewisdom, sec_insiders, sec_stakes, news, analysts, finra, bluesky, reddit, market, sp500, investors, prices, series
+from . import scorecard
 from .score import score, flags, COMPONENTS, market_mood, MARKET_PARTS
 
 # 2026-12-18: analysts re-centred on their usual optimism; chatter volume no longer counted as social tone.
@@ -214,6 +215,11 @@ def main():
         with open(os.path.join(ROOT, "history", f"{today}.json"), "w", encoding="utf-8") as f:
             json.dump(data, f)
     series.record(rows, px, full=not a.fast, short_vol={t: v.get("vol") for t, v in shorts.items()}, log=log)
+    try:  # the public scorecard: how past evenings' bullish/bearish picks did (after today's prices are in)
+        data["scorecard"] = scorecard.build(ROOT)
+        log(f"scorecard: {data['scorecard']['days']} evenings tracked")
+    except Exception as e:
+        log(f"scorecard failed: {e}")
     site = os.path.join(ROOT, "site")
     os.makedirs(site, exist_ok=True)
     log(f"chart files: {series.export(site, [r['ticker'] for r in rows])}")
