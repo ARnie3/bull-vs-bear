@@ -8,11 +8,11 @@
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0d1016">
-<meta name="description" content="Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.">
+<meta name="description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, boiled down to one bar per stock.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://arnie3.github.io/bull-vs-bear/">
 <meta property="og:title" content="Bull vs Bear · market sentiment at a glance">
-<meta property="og:description" content="Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.">
+<meta property="og:description" content="Is the crowd bullish or bearish? News, analysts, insiders and social media, boiled down to one bar per stock.">
 <meta property="og:image" content="https://arnie3.github.io/bull-vs-bear/og.jpg">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,42 +21,60 @@
   :root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); interpolate-size: allow-keywords; color-scheme: dark; --bull:#16a34a; --bear:#dc2626; --bull-t:#4ade80; --bear-t:#f87171; --ink:#e5e7eb; --ink2:#cbd5e1; --muted:#9ca3af; --card:#161a22; --card2:#1f2430; --bg:#0d1016; --line:#2a303c; --line2:#3a4150; --track:#262c38; }
   * { box-sizing: border-box; }
   body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
-  header { text-align:center; padding:18px 16px 6px; }
+  header { text-align:center; padding:12px 16px 4px; }
   /* logo lockup: the boxing emblem over the wordmark, a soft green/red glow behind, its cut-off bottom fading into the title */
-  .logo { position:relative; display:block; width:fit-content; margin:0 auto -10px; }
+  /* lockup: the title sits over the lower part of the emblem (their gloves and bodies), which fades behind it */
+  .logo { position:relative; display:block; width:fit-content; margin:0 auto -46px; }
   .logo::before { content:""; position:absolute; inset:12% 4% 10%; z-index:-1; filter:blur(34px); opacity:.55;
     background:radial-gradient(closest-side at 32% 55%, rgba(34,197,94,.55), transparent), radial-gradient(closest-side at 68% 55%, rgba(239,68,68,.55), transparent); }
-  .logo img { display:block; height:96px; width:auto; -webkit-mask-image:linear-gradient(#000 78%, transparent); mask-image:linear-gradient(#000 78%, transparent);
+  .logo img { display:block; height:84px; width:auto; -webkit-mask-image:linear-gradient(#000 62%, transparent 100%); mask-image:linear-gradient(#000 62%, transparent 100%);
     animation:logoin 600ms var(--ease-out) both; }
   @keyframes logoin { from { opacity:0; transform:scale(.96) translateY(6px); } }
-  @media (max-width:480px) { .logo img { height:80px; } .logo { margin-bottom:-8px; } }
+  @media (max-width:480px) { .logo img { height:72px; } .logo { margin-bottom:-40px; } }
   @media (prefers-reduced-motion: reduce) { .logo img { animation:none; } }
-  h1 { position:relative; margin:0; font-size: clamp(28px, 5.5vw, 40px); letter-spacing:-0.02em; text-shadow:0 2px 12px rgba(0,0,0,.7); }
+  h1 { position:relative; z-index:1; margin:0; font-size: clamp(28px, 5.5vw, 38px); letter-spacing:-0.02em;
+    text-shadow:0 2px 6px rgba(13,16,22,.9), 0 4px 18px rgba(13,16,22,.8);
+    /* see-through at the top so the fighters show through the letters, solid at the bottom */
+    -webkit-mask-image:linear-gradient(rgba(0,0,0,.3) 10%, #000 72%); mask-image:linear-gradient(rgba(0,0,0,.3) 10%, #000 72%); }
   h1 .b { color:var(--bull-t); } h1 .r { color:var(--bear-t); }
-  .sub { color:var(--muted); margin:6px 0 0; }
+  /* header rhythm: lockup, then message (hook + sub, tight pair), then the status pill */
+  .hook { margin:16px 0 0; font-size:clamp(17px, 3.4vw, 20px); font-weight:650; line-height:1.3; color:var(--ink); letter-spacing:-.01em; }
+  .hook .bu, .hook .be { padding:0 2px; background-repeat:no-repeat; background-size:100% 38%; background-position:0 88%; }
+  .hook .bu { color:var(--bull-t); background-image:linear-gradient(rgba(34,197,94,.22), rgba(34,197,94,.22)); }
+  .hook .be { color:var(--bear-t); background-image:linear-gradient(rgba(239,68,68,.22), rgba(239,68,68,.22)); }
+  .sub { color:var(--muted); margin:6px auto 0; max-width:36em; font-size:15px; line-height:1.45; text-wrap:balance; }
   main { max-width: 980px; margin: 0 auto; padding: 8px 16px 40px; }
   .searchbar { position:sticky; top:0; z-index:30; padding:10px 16px; background:rgba(13,16,22,.86); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); border-bottom:1px solid transparent; transition: border-color 200ms; }
   .searchbar.stuck { border-bottom-color:var(--line); }
-  .search { display:flex; gap:8px; margin:0 auto; max-width:560px; }
   #focus:not(:empty) { margin:14px 0 6px; }
-  .stamp { display:inline-flex; align-items:center; gap:7px; margin:12px 0 2px; padding:4px 11px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; color:var(--muted); background:var(--card); }
-  .stamp::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--bull-t); box-shadow:0 0 0 3px rgba(74,222,128,.15); }
+  .stamp { display:inline-flex; align-items:center; gap:8px; margin:16px 0 6px; padding:5px 12px; border:1px solid var(--line); border-radius:999px; font-size:12.5px; color:var(--muted); background:var(--card); }
+  .stamp::before { content:""; width:7px; height:7px; border-radius:50%; background:var(--bull-t); box-shadow:0 0 0 0 rgba(74,222,128,.5); animation:live 2s var(--ease-out) infinite; }
+  @keyframes live { 70% { box-shadow:0 0 0 7px rgba(74,222,128,0); } 100% { box-shadow:0 0 0 0 rgba(74,222,128,0); } }
+  @media (prefers-reduced-motion: reduce) { .stamp::before { animation:none; box-shadow:0 0 0 3px rgba(74,222,128,.15); } }
   .when { color:var(--ink2); font-weight:600; }
-  .search input { flex:1; min-width:0; font-size:17px; min-height:46px; box-sizing:border-box; padding:11px 14px; border:1px solid var(--line2); border-radius:10px; text-transform:uppercase; background:var(--card2); color:var(--ink); }
-  .search input::placeholder { color:var(--muted); text-transform:none; }
-  .search input::placeholder { text-transform:none; }
-  .search button, .chip { font-size:15px; padding:11px 16px; border:1px solid var(--ink); border-radius:10px; background:var(--ink); color:var(--bg); cursor:pointer; font-weight:700; font-family:inherit; transition: transform 160ms var(--ease-out), background 160ms, border-color 160ms; }
-  .search button:active, .chip:active { transform: scale(0.97); }
-  .search button { white-space:nowrap; }
-  .search button[type="submit"] { min-width:64px; min-height:46px; box-shadow:0 2px 10px rgba(229,231,235,.12); }
-  .search .chip { min-height:46px; }
-  .search .chip { display:inline-flex; align-items:center; gap:7px; background:transparent; color:var(--ink); border-color:var(--line2); }
-  .search .chip svg { flex:none; }
+  /* one search pill: magnifier, ticker field, a dice for a random stock, and a round arrow to look it up.
+     Focus lights the edge in the bull-to-bear gradient */
+  .search { display:flex; align-items:center; gap:6px; margin:0 auto; max-width:560px; min-height:54px; box-sizing:border-box; padding:6px 6px 6px 16px;
+    border:1.5px solid var(--line2); border-radius:999px; background:var(--card2); box-shadow:0 6px 24px rgba(0,0,0,.35);
+    transition: border-color 160ms, box-shadow 160ms; }
+  .search:focus-within { border-color:transparent; box-shadow:0 6px 24px rgba(0,0,0,.35), 0 0 0 3px rgba(148,163,184,.12);
+    background:linear-gradient(var(--card2), var(--card2)) padding-box, linear-gradient(90deg, #22c55e, #ef4444) border-box; }
+  .search .mag { flex:none; color:var(--muted); }
+  .search input { flex:1; min-width:0; height:40px; padding:0 4px; border:0; outline:0; background:transparent; color:var(--ink);
+    font:600 17px/1 inherit; letter-spacing:.02em; text-transform:uppercase; }
+  .search input::placeholder { color:var(--muted); font-weight:400; letter-spacing:0; text-transform:none; }
+  .search button { flex:none; display:inline-flex; align-items:center; justify-content:center; gap:7px; height:42px; border-radius:999px; cursor:pointer;
+    font:700 14.5px/1 inherit; white-space:nowrap; transition: transform 160ms var(--ease-out), background 160ms, border-color 160ms, filter 160ms; }
+  .search button:active { transform: scale(0.95); }
+  /* quiet controls inside the pill: a plain "Random" text button, a thin divider, then a light round arrow */
+  .search input::-webkit-calendar-picker-indicator { display:none !important; }  /* no dropdown arrow from the ticker list */
+  .search .rnd { padding:0 12px; border:0; background:transparent; color:var(--muted); font-weight:600; position:relative; margin-right:4px; }
+  .search .rnd::after { content:""; position:absolute; right:-5px; top:11px; bottom:11px; width:1px; background:var(--line2); }
+  .search .look { width:42px; padding:0; border:0; color:var(--bg); background:var(--ink); box-shadow:0 2px 8px rgba(0,0,0,.35); }
   @media (hover:hover) and (pointer:fine) {
-    .search button[type="submit"]:hover { background:#fff; border-color:#fff; }
-    .search .chip:hover { background:var(--card2); border-color:var(--muted); }
+    .search .rnd:hover { color:var(--ink); }
+    .search .look:hover { background:#fff; }
   }
-  .chip { background:transparent; color:var(--ink); }
   #msg { text-align:center; color:var(--muted); min-height:1.4em; }
   #focus { margin: 10px 0 26px; }
   .market { max-width:620px; margin:14px auto 4px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px 16px; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
@@ -105,12 +123,12 @@
   .arena .rope .bull { background-color:#22c55e; }
   .arena .rope .bear { background-color:#ef4444; }
   .arena .rope .split { position:absolute; top:calc(50% - var(--T) / 2 - 4px); height:calc(var(--T) + 8px); width:2px; margin-left:-1px; border-radius:1px;
-    background:rgba(229,231,235,.75); box-shadow:0 0 4px rgba(0,0,0,.6); transition:left 900ms var(--ease-out); z-index:0; }
+    background:rgba(229,231,235,.75); box-shadow:0 0 4px rgba(0,0,0,.6); transition:left 600ms var(--ease-out); z-index:0; }
   .arena .rope span { top:auto; bottom:calc(50% + var(--T) / 2 + 6px); transform:none; font-size:14px; text-shadow:none; }
   .arena .rope .l { left:var(--inL); color:var(--bull-t); } .arena .rope .rr { right:var(--inR); color:var(--bear-t); }
   /* the winner glows in its colour, pulsing gently; its half of the rope glows too */
-  .arena.win-bull .bl { filter:drop-shadow(0 0 6px rgba(34,197,94,.85)) drop-shadow(0 0 16px rgba(34,197,94,.5)); animation:heave 2.2s ease-in-out infinite, glowg 2.2s ease-in-out infinite; }
-  .arena.win-bear .br { filter:drop-shadow(0 0 6px rgba(239,68,68,.85)) drop-shadow(0 0 16px rgba(239,68,68,.5)); animation:heave 2.2s ease-in-out -1.1s infinite, glowr 2.2s ease-in-out infinite; }
+  .arena.win-bull .bl { filter:drop-shadow(0 0 6px rgba(34,197,94,.85)) drop-shadow(0 0 16px rgba(34,197,94,.5)); animation:heave 2.2s ease-in-out infinite, glowg 2.2s ease-in-out 3; }
+  .arena.win-bear .br { filter:drop-shadow(0 0 6px rgba(239,68,68,.85)) drop-shadow(0 0 16px rgba(239,68,68,.5)); animation:heave 2.2s ease-in-out -1.1s infinite, glowr 2.2s ease-in-out 3; }
   .arena.win-bull .rope .bull { box-shadow:0 0 10px rgba(34,197,94,.7), 0 1px 2px rgba(0,0,0,.45); }
   .arena.win-bear .rope .bear { box-shadow:0 0 10px rgba(239,68,68,.7), 0 1px 2px rgba(0,0,0,.45); }
   @keyframes glowg { 0%,100% { filter:drop-shadow(0 0 5px rgba(34,197,94,.7)) drop-shadow(0 0 12px rgba(34,197,94,.35)); } 50% { filter:drop-shadow(0 0 8px rgba(34,197,94,.95)) drop-shadow(0 0 22px rgba(34,197,94,.6)); } }
@@ -124,6 +142,7 @@
   .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:var(--card); }
   .card.big .tug .bull, .card.big .tug .bear { transition: width 350ms var(--ease-out); }
   .card.big .tug .knot { transition: left 350ms var(--ease-out); }
+  .card.big .arena .rope .bull, .card.big .arena .rope .bear { transition: width 600ms var(--ease-out); }  /* same timing as the split line */
   .mini { display:grid; grid-template-columns: 96px 1fr 128px; gap:8px; align-items:center; font-size:13px; margin-top:7px; }
   .mini .bar { display:flex; height:10px; border-radius:999px; overflow:hidden; }
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
@@ -192,8 +211,8 @@
   /* opening a stock: each row slides from 50/50 to its real split, one after another; the badge rides along */
   @keyframes pullg { from { width:50%; } }
   @keyframes pullk { from { left:50%; opacity:0; } }
-  .card.big .pull .g { animation: pullg 650ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
-  .card.big .pull .knob { animation: pullk 650ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
+  .card.big .pull .g { animation: pullg 420ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
+  .card.big .pull .knob { animation: pullk 420ms var(--ease-out) both; animation-delay:var(--d, 0ms); }
   @media (prefers-reduced-motion: reduce) { .card.big .pull .g, .card.big .pull .knob { animation:none; } }
   .pull .v { font-variant-numeric:tabular-nums; white-space:nowrap; display:flex; align-items:baseline; gap:6px; }
   .pull .v.up { justify-content:flex-end; }
@@ -202,7 +221,7 @@
   .pull .v.up { color:var(--bull-t); } .pull .v.dn { color:var(--bear-t); }
   @media (prefers-reduced-motion: reduce) { .pull .g { transition:none; } }
   @media (max-width: 480px) { .pull { grid-template-columns: 78px 34px 1fr 34px; gap:6px; font-size:12.5px; } .pull .w { display:none; } }
-  @media (max-width: 480px) { .search .chip .lbl { display:none; } .search .chip { padding:11px 13px; } .search input { font-size:16px; } }
+  @media (max-width: 480px) { .search .rnd .lbl { display:none; } .search .rnd { width:42px; padding:0; } .search input { font-size:16px; } }
   @media (max-width: 480px) { .ctabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .ctabs button { padding:8px 10px; } }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mchg.up { color:var(--bull-t); } .mchg.dn { color:var(--bear-t); }
@@ -230,13 +249,19 @@
   footer { text-align:center; color:var(--muted); font-size:13px; padding:20px; }
   @keyframes fadein { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
   .wobble { animation: fadein .3s var(--ease-out); }
+  .arena.off .ani { animation-play-state: paused; }  /* off screen: stop the sway */
+  @keyframes fadein-o { from { opacity:0; } }
+  .star, .actions button { transition: transform 140ms var(--ease-out); }
+  .star:active, .actions button:active { transform: scale(0.94); }
   @media (hover: hover) and (pointer: fine) {
     .card:not(.big):hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(0,0,0,.45); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .card.big .tug .bull, .card.big .tug .bear, .card.big .tug .knot { transition: none; }
+    .card.big .tug .bull, .card.big .tug .bear, .card.big .tug .knot, .card.big .arena .rope .bull, .card.big .arena .rope .bear { transition: none; }
     .card.big .tug { animation: fadein 150ms ease-out; }
-    .search button:active, .chip:active, .card:not(.big):active, .tabs button:active, .ctabs button:active, .ctools button:active, .pro .foot button:active { transform: none; }
+    .wobble { animation: fadein-o 150ms ease-out; }
+    .star:active, .actions button:active,
+    .search button:active, .card:not(.big):active, .tabs button:active, .ctabs button:active, .ctools button:active, .pro .foot button:active { transform: none; }
     details.more::details-content { transition: opacity 200ms, content-visibility 200ms allow-discrete; block-size:auto; }
     .card:not(.big):hover { transform: none; }
   }
@@ -246,14 +271,16 @@
 <header>
   <a class="logo" href="./" aria-label="Bull vs Bear home"><img src="logo.webp" alt="" width="464" height="390" decoding="async" fetchpriority="high"></a>
   <h1><span class="b">Bull</span> vs <span class="r">Bear</span></h1>
-  <p class="sub">Is the crowd bullish or bearish? One bar per stock, updated 4 times every weekday.</p>
+  <p class="hook">Is the crowd <span class="bu">bullish</span> or <span class="be">bearish</span>?</p>
+  <p class="sub">News, analysts &amp; social media in one bar.</p>
   <p class="stamp" id="date" hidden></p>
 </header>
 <div class="searchbar">
   <form class="search" onsubmit="event.preventDefault(); show(document.getElementById('q').value)">
-    <input id="q" aria-label="Ticker symbol" placeholder="Ticker, e.g. AAPL" autocomplete="off" list="tickers">
-    <button type="submit">Go</button>
-    <button type="button" class="chip" aria-label="Show a random ticker" onclick="spin()"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg><span class="lbl">Surprise me</span></button>
+    <svg class="mag" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+    <input id="q" aria-label="Stock ticker" placeholder="Search a stock, e.g. AAPL" autocomplete="off" list="tickers" enterkeyhint="search">
+    <button type="button" class="rnd" aria-label="Show a random stock" title="Random stock" onclick="spin()"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="8.5" r="1.5" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg><span class="lbl">Random</span></button>
+    <button type="submit" class="look" aria-label="Look up this stock" title="Look up"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
   </form>
 </div>
 <main>
@@ -330,7 +357,7 @@ function pull(label, p, c = 0, i = 0) {
   const n = Math.abs(c), since = niceDay(DATA.prev_date), dir = c > 0 ? "up" : "dn";
   const aria = `${label}: ${p}% bullish, ${100 - p}% bearish` + (c ? `, ${c > 0 ? "bull" : "bear"} up ${n} since ${since}` : "");
   const knob = c ? `<span class="knob ${dir}" style="left:${Math.max(7, Math.min(93, p))}%" title="${c > 0 ? "Bull" : "Bear"} up ${n} since ${since} (was ${p - c}% bull)">▲${n}</span>` : "";
-  return `<div class="pull" style="--d:${i * 70}ms"><div>${label}</div>`
+  return `<div class="pull" style="--d:${i * 40}ms"><div>${label}</div>`
     + `<div class="v up"><span${lead === "bull" ? ' class="lead"' : ""}>${p}%<span class="w"> bull</span></span></div>`
     + `<div class="track" role="img" aria-label="${aria}"><div class="g" style="width:${p}%"></div><div class="r" style="width:${100 - p}%"></div>${knob}</div>`
     + `<div class="v dn"><span${lead === "bear" ? ' class="lead"' : ""}>${100 - p}%<span class="w"> bear</span></span></div></div>`;
@@ -726,12 +753,17 @@ function marketPanel() {
 
 function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
 
+const arenaIO = "IntersectionObserver" in window && new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle("off", !e.isIntersecting)));
+new MutationObserver(() => arenaIO && document.querySelectorAll(".arena:not([data-io])").forEach(a => { a.dataset.io = 1; arenaIO.observe(a); }))
+  .observe(document.body, { childList: true, subtree: true });
+document.querySelectorAll(".arena").forEach(a => { if (arenaIO) { a.dataset.io = 1; arenaIO.observe(a); } });
 addEventListener("scroll", () => document.querySelector(".searchbar").classList.toggle("stuck", scrollY > 140), { passive: true });
+if (matchMedia("(max-width: 420px)").matches) $("q").placeholder = "Search, e.g. AAPL";  // the long hint gets cut off on phones
 
 if (!rows.length) {
   $("msg").textContent = "No data yet. Run the nightly build.";
 } else {
-  $("date").textContent = `Updated ${niceDay(DATA.date)}`; $("date").hidden = false;
+  $("date").innerHTML = `<span>Updated <span class="when">${niceDay(DATA.date)}</span></span>`; $("date").hidden = false;
   $("market").innerHTML = marketPanel();
   $("tickers").innerHTML = rows.map(r => `<option value="${r.ticker}">${esc(r.name)}</option>`).join("");
   const scored = rows.filter(r => r.scores.overall != null);

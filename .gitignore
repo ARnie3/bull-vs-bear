@@ -20,3 +20,5 @@ site/
 build_full.log
 # chart history (lives on the repo's data branch)
 series/
+
+brag-output*/
