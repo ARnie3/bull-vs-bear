@@ -17,8 +17,20 @@ FINANCE = {
     "crash": -2.6, "selloff": -2.0, "sell-off": -2.0, "wipeout": -2.6, "bearish": -2.0, "underperform": -1.5,
     "layoffs": -1.6, "lawsuit": -1.5, "probe": -1.3, "recall": -1.4, "bankruptcy": -3.0, "dilution": -1.5,
     "cuts": -1.0, "warns": -1.6, "halted": -1.5, "fraud": -3.0, "short": -0.5,
+    # "raises fresh concerns": "fresh" is filler in finance headlines; concerns and share offerings read negative
+    "concerns": -1.6, "concern": -1.4, "concerned": -1.4, "fresh": 0.0,
 }
 _sia = None
+# phrases a word counter gets backwards: "raises concerns" isn't "raises" (good), a share offering dilutes holders
+PHRASES = [(re.compile(r"\braises? (fresh |new |more |serious )?(concerns?|questions|doubts|alarm|fears)", re.I), "sparks concerns"),
+           (re.compile(r"\b(share|stock|equity|atm) (sale|offering)s?\b", re.I), "dilution")]
+
+
+def tone(text):
+    """Word-based tone of a headline or post, -1..1, after fixing the phrases above."""
+    for rx, sub in PHRASES:
+        text = rx.sub(sub, text)
+    return _analyzer().polarity_scores(text)["compound"]
 
 
 def _analyzer():
@@ -49,7 +61,7 @@ def summarize(hs):
     """Score a list of headlines {title, date, link} -> dict(n, pos, neg, avg, top_pos, top_neg)."""
     sia = _analyzer()
     for h in hs:
-        h["score"] = round(sia.polarity_scores(h["title"])["compound"], 2)
+        h["score"] = round(tone(h["title"]), 2)
     pos = [h for h in hs if h["score"] >= 0.2]
     neg = [h for h in hs if h["score"] <= -0.2]
     return dict(n=len(hs), pos=len(pos), neg=len(neg),

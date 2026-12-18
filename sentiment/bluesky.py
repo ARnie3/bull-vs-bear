@@ -3,7 +3,7 @@ Each post is scored with the same word-based scorer as the news headlines. Bot-l
 ones listing many tickers at once, "market news"-style feeds, and exact repeats."""
 import datetime as dt, json, re, urllib.parse
 from .common import get, cached_json
-from .news import _analyzer
+from .news import _analyzer, tone
 
 API = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?"
 CASHTAG = re.compile(r"\$[A-Za-z]{1,5}\b")
@@ -46,7 +46,7 @@ def summarize(t, posts, since):
                 or SUMMARY.search(text) or text[:80].lower() in seen or per_author.get(p["author"], 0) >= 2):
             continue
         seen.add(text[:80].lower()); per_author[p["author"]] = per_author.get(p["author"], 0) + 1
-        keep.append(dict(p, text=text[:220], score=round(sia.polarity_scores(text)["compound"], 2)))
+        keep.append(dict(p, text=text[:220], score=round(tone(text), 2)))
     if not keep:
         return None
     pos = [p for p in keep if p["score"] >= 0.25]
