@@ -213,8 +213,12 @@ def main():
         if prev_day and prev_day < RULES_CHANGED:  # the baseline was scored by the old rules: no fake moves
             change = None; moved = {k: v for k, v in moved.items() if k not in RULES_TOUCHED}
         name = nice_name((raw["insiders"] or {}).get("company") or (raw["buzz"] or {}).get("name") or t)
+        nw = raw["news"]
+        if nw:  # show only headlines that name the company (a ticker's feed also carries general market stories)
+            rel = news.about(t, name)
+            nw = dict(nw, top_pos=[h for h in nw["top_pos"] if rel(h["title"])][:2], top_neg=[h for h in nw["top_neg"] if rel(h["title"])][:2])
         name = re.sub(r"\s*/[A-Z]{2,3}/?\s*$", "", name).strip()  # SEC tags like "/MO/"
-        rows.append(dict(ticker=t, ex=lst.get(t), name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=raw["news"], analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
+        rows.append(dict(ticker=t, ex=lst.get(t), name=name, scores=s, change=change, moved=moved, flags=flags(raw, s), buzz=raw["buzz"], reddit=rdt.get(t), news=nw, analysts=raw["analysts"], short=raw["short"], stakes=raw["stakes"], bluesky=raw["bluesky"],
                          pros=sorted(pro_moves.get(t, []), key=lambda m: -m["w"]), congress=cong.get(t),
                          insiders=raw["insiders"] and dict(
                              buy_value=raw["insiders"]["buy_value"], sell_value=raw["insiders"]["sell_value"],

@@ -66,8 +66,26 @@ def summarize(hs):
     neg = [h for h in hs if h["score"] <= -0.2]
     return dict(n=len(hs), pos=len(pos), neg=len(neg),
                 avg=round(sum(h["score"] for h in hs) / len(hs), 3),
-                top_pos=sorted(pos, key=lambda h: -h["score"])[:2],
-                top_neg=sorted(neg, key=lambda h: h["score"])[:2])
+                top_pos=sorted(pos, key=lambda h: -h["score"])[:12],  # the build keeps the ones that name the company
+                top_neg=sorted(neg, key=lambda h: h["score"])[:12])
+
+
+NAME_SKIP = {"inc", "corp", "corporation", "co", "company", "ltd", "plc", "holdings", "hldgs", "group", "the", "class", "sa", "nv", "ag", "se"}
+GENERIC = {"advanced", "space", "clear", "general", "american", "united", "first", "international", "applied", "strategy",
+           "global", "national", "digital", "energy", "new", "home", "bank", "health", "public", "southern", "western", "eastern"}
+ALIASES = {"GOOGL": ["Google"], "GOOG": ["Google"], "META": ["Facebook", "Meta"], "BRK.B": ["Berkshire"], "BRK-B": ["Berkshire"]}
+
+
+def about(ticker, name):
+    """Test for headlines that are about this company: its ticker in capitals, or its name ("Nvidia", "Micron")."""
+    words = [w.strip(".,") for w in re.findall(r"[A-Za-z][A-Za-z'&.-]*", name or "") if w.lower().strip(".,") not in NAME_SKIP]
+    words = [w[:-4] if w.lower().endswith(".com") else w for w in words]
+    names = list(ALIASES.get(ticker, []))
+    if words:
+        names.append(" ".join(words[:2]) if (words[0].lower() in GENERIC or len(words[0]) < 4) and len(words) > 1 else words[0])
+    rx_t = re.compile(r"(?<![A-Za-z])\$?" + re.escape(ticker) + r"(?![A-Za-z])")  # case-sensitive: "UP" the stock, not "up"
+    rx_n = [re.compile(r"\b" + re.escape(n) + r"\b", re.I) for n in names if len(n) >= 3]
+    return lambda title: bool(rx_t.search(title) or any(r.search(title) for r in rx_n))
 
 
 def fetch(tickers, days=7, log=print):

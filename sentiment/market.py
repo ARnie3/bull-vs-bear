@@ -59,7 +59,7 @@ def fetch(log=print):
     try:
         n = news.fetch([MARKET_FEED], days=3, log=log).get(MARKET_FEED)
         if n:
-            out["news"] = n
+            out["news"] = dict(n, top_pos=n["top_pos"][:2], top_neg=n["top_neg"][:2])
     except Exception as e:
         log(f"  market news failed ({e})")
     log("  market: " + ", ".join(f"{k}" for k in out))

@@ -59,7 +59,7 @@
   .search { display:flex; align-items:center; gap:6px; margin:0 auto; max-width:560px; min-height:54px; box-sizing:border-box; padding:6px 6px 6px 16px;
     border:1.5px solid var(--line2); border-radius:999px; background:var(--card2); box-shadow:0 6px 24px rgba(0,0,0,.35);
     transition: border-color 160ms, box-shadow 160ms; }
-  .search:focus-within { border-color:transparent; box-shadow:0 6px 24px rgba(0,0,0,.35), 0 0 0 3px rgba(148,163,184,.12);
+  .search:focus-within { outline:3px solid #60a5fa; outline-offset:2px; border-color:transparent; box-shadow:0 6px 24px rgba(0,0,0,.35), 0 0 0 3px rgba(148,163,184,.12);
     background:linear-gradient(var(--card2), var(--card2)) padding-box, linear-gradient(90deg, #22c55e, #ef4444) border-box; }
   .search .mag { flex:none; color:var(--muted); }
   .search input { flex:1; min-width:0; height:40px; padding:0 4px; border:0; outline:0; background:transparent; color:var(--ink);
@@ -138,7 +138,7 @@
   @keyframes heave { 0%,100% { translate:0 0; } 50% { translate:var(--dx) 0; } }
   @media (max-width:480px) { .arena { --H:70px; } .arena .rope span { font-size:12px; } }
   @media (prefers-reduced-motion: reduce) { .arena .ani, .arena.win-bull .bl, .arena.win-bear .br { animation:none; } .arena .rope .split { transition:none; } }
-  .tug .bull { background:var(--bull); } .tug .bear { background:var(--bear); }
+  .tug .bull { background:#15803d; } .tug .bear { background:var(--bear); }  /* deeper green: white labels need 4.5:1 */
   .tug span { position:absolute; top:50%; transform:translateY(-50%); font-weight:800; color:#fff; font-size:14px; text-shadow:0 1px 2px rgba(0,0,0,.4); }
   .tug .l { left:10px; } .tug .rr { right:10px; }
   .tug .knot { position:absolute; top:0; bottom:0; width:2px; background:var(--card); }
@@ -150,7 +150,10 @@
   .mini .bar .g { background:var(--bull); } .mini .bar .r { background:var(--bear); }
   .mini .pc { font-size:12px; white-space:nowrap; font-variant-numeric: tabular-nums; display:grid; grid-template-columns: 1fr auto 1fr; gap:4px; }
   .mini .pc .gb { text-align:right; } .mini .pc .gb { color:var(--bull-t); font-weight:600; } .mini .pc .rb { color:var(--bear-t); font-weight:600; }
-  details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--muted); font-size:13px; display:inline-block; padding:6px 10px 6px 0; }
+  details.more { margin-top:10px; } details.more summary { cursor:pointer; color:var(--ink2); font-size:13.5px; font-weight:600; display:inline-flex; align-items:center; gap:6px; padding:12px 10px 12px 0; list-style:none; }
+  details.more summary::-webkit-details-marker { display:none; }
+  details.more summary::after { content:""; width:7px; height:7px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg); transition:transform 200ms var(--ease-out); }
+  details.more[open] summary::after { transform:translateY(1px) rotate(-135deg); }
   :focus-visible { outline:3px solid #60a5fa; outline-offset:2px; }
   .card:focus-visible { outline-offset:3px; }
   details.more::details-content { opacity:0; block-size:0; overflow:hidden;
@@ -162,7 +165,9 @@
   .chip-f { font-size:12px; font-weight:600; padding:5px 10px; border-radius:999px; border:1px solid; font-family:inherit; cursor:pointer; min-height:28px; }
   .chip-f[aria-expanded="true"] { box-shadow: inset 0 0 0 1px currentColor; }
   .flagnote { font-size:13px; color:var(--ink2); margin-top:6px; }
-  .tv { margin:2px 0 8px; min-height:81px; }
+  .tv { margin:2px 0 8px; min-height:81px; position:relative; }
+  .tv:not(.ready)::before { content:"Loading price…"; position:absolute; left:0; top:12px; color:var(--muted); font-size:13px; }
+  .tv.gone { display:none; }
   .tv .tradingview-widget-container { position:relative; height:auto !important; }
   .tv iframe { color-scheme: normal; } /* match the frame's own scheme so its transparent background isn't painted white */
   /* TradingView's required credit, tucked into the widget's bottom-right corner instead of its own row */
@@ -219,17 +224,19 @@
   @media (prefers-reduced-motion: reduce) { .card.big .pull .g, .card.big .pull .knob { animation:none; } }
   .pull .v { font-variant-numeric:tabular-nums; white-space:nowrap; display:flex; align-items:baseline; gap:6px; }
   .pull .v.up { justify-content:flex-end; }
-  .pull .v > span:not(.mchg) { font-weight:500; opacity:.6; }
+  .pull .v > span:not(.mchg) { font-weight:500; }
+  .pull .v.up > span:not(.lead) { color:#3aa864; } .pull .v.dn > span:not(.lead) { color:#d96a6a; }  /* dimmer, still 4.5:1 */
   .pull .v > span.lead { font-weight:800; opacity:1; }
   .pull .v.up { color:var(--bull-t); } .pull .v.dn { color:var(--bear-t); }
   @media (prefers-reduced-motion: reduce) { .pull .g { transition:none; } }
   @media (max-width: 480px) { .pull { grid-template-columns: 78px 34px 1fr 34px; gap:6px; font-size:12.5px; } .pull .w { display:none; } }
-  @media (max-width: 480px) { .search .rnd .lbl { display:none; } .search .rnd { width:42px; padding:0; } .search input { font-size:16px; } }
+  @media (max-width: 480px) { .search .rnd { padding:0 10px; gap:5px; } .search .rnd .lbl { font-size:13px; } .search input { font-size:16px; } }
   @media (max-width: 480px) { .ctabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .ctabs button { padding:8px 10px; } }
   .mchg { font-size:12px; font-weight:600; white-space:nowrap; font-variant-numeric:tabular-nums; }
   .mchg.up { color:var(--bull-t); } .mchg.dn { color:var(--bear-t); }
   .top .tk { display:flex; align-items:center; gap:4px; }
-  .star { background:none; border:0; font-size:20px; line-height:1; color:#9ca3af; cursor:pointer; padding:4px 6px; margin:-4px 0; min-width:32px; min-height:32px; font-family:inherit; }
+  .star { background:none; border:0; font-size:20px; line-height:1; color:#9ca3af; cursor:pointer; padding:4px 6px; margin:-4px 0; min-width:32px; min-height:32px; font-family:inherit; position:relative; }
+  .star::after { content:""; position:absolute; inset:-6px; }  /* 44px tap area */
   .star[aria-pressed="true"] { color:#fbbf24; }
   .actions { display:flex; gap:10px; margin-top:14px; align-items:center; }
   .copied { font-size:13px; font-weight:600; color:var(--bull-t); opacity:0; transition: opacity 200ms var(--ease-out); }
@@ -284,6 +291,24 @@
     details.more::details-content { transition: opacity 200ms, content-visibility 200ms allow-discrete; block-size:auto; }
     .card:not(.big):hover { transform: none; }
   }
+
+  .srcs { font-size:12px; color:var(--muted); font-weight:500; margin-left:auto; white-space:nowrap; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  h2.tk { font-size:inherit; margin:0; letter-spacing:inherit; }
+  h2.tk:focus { outline:none; }
+  .missnote { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin:6px 0 18px; color:var(--ink2); line-height:1.5; }
+  .missnote b { color:var(--ink); }
+  .also { margin-top:12px; padding-top:10px; border-top:1px solid var(--line); }
+  .also .lab { color:var(--muted); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; margin-bottom:4px; }
+  details.how { margin:6px 0 4px; } details.how .why { margin-top:2px; }
+  .toast { position:fixed; left:50%; bottom:20px; transform:translate(-50%, 20px); opacity:0; pointer-events:none; z-index:50;
+    background:#262c38; color:var(--ink); border:1px solid var(--line2); border-radius:999px; padding:10px 10px 10px 18px; font-size:14px;
+    display:flex; gap:12px; align-items:center; box-shadow:0 8px 28px rgba(0,0,0,.45); transition:opacity 200ms var(--ease-out), transform 200ms var(--ease-out); }
+  .toast.on { opacity:1; transform:translate(-50%, 0); pointer-events:auto; }
+  .toast button { font:inherit; font-weight:700; color:#93c5fd; background:none; border:0; padding:8px 10px; min-height:40px; cursor:pointer; }
+  .toast button:not(:empty) { border-left:1px solid var(--line2); }
+  @media (prefers-reduced-motion: reduce) { .toast { transition:opacity 150ms; transform:translate(-50%, 0); } }
+  span.tkc { cursor:default; opacity:.6; }
 </style>
 </head>
 <body>
@@ -305,10 +330,10 @@
 <main>
   <datalist id="tickers"></datalist>
   <div id="msg" aria-live="polite"></div>
+  <div id="sr" class="sr" aria-live="polite"></div>
   <div id="focus"></div>
-  <div id="market"></div>
-
   <section id="sec-mine" hidden><h2>My stocks</h2><p class="hint">Saved on this device. Tap ☆ on any stock to add or remove it.</p><div class="grid" id="mine"></div></section>
+  <div id="market"></div>
   <section id="sec-moves" hidden><h2>Biggest moves</h2><p class="hint" id="moves-hint"></p><div class="grid" id="moves"></div></section>
   <section id="sec-pro" hidden><h2>Pro investor of the day</h2><p class="hint">What a famous investor bought and sold last quarter, from their SEC filing.</p><div id="pro"></div></section>
   <section><h2>Worth a look today</h2><p class="hint">Something unusual is going on. Tap a tag to see what.</p><div class="grid" id="flagged"></div></section>
@@ -318,6 +343,7 @@
     <div class="grid" id="ranked" role="tabpanel"></div></section>
   <section id="sec-score" hidden><h2>Scorecard</h2><p class="hint">Do the bars work? Every evening we note the 10 most bullish and the 10 most bearish stocks. We check how their prices did 1 week and 4 weeks later, buying at the next day's close, and compare them with every stock we cover. If the bullish picks don't beat the bearish ones, you'll see it here.</p><div id="score"></div></section>
 </main>
+<div class="toast" id="toast" role="status" aria-live="polite"><span></span><button type="button"></button></div>
 <footer>For information and education only. Not investment advice. The bar reflects sentiment, not a forecast.<br>
 Data: S&amp;P 500 and VIX from Cboe · inflation from the US Bureau of Labor Statistics · headlines via Yahoo Finance · analyst ratings via Finnhub · short volume from FINRA · Reddit mentions via ApeWisdom · WallStreetBets tone via Tradestie · public posts via Bluesky · insider trades, 5%+ stakes and famous funds' holdings from SEC filings (Form 4, 13D/13G, 13F; tickers via OpenFIGI) · Congress trades via <a href="https://www.bargo.ai/free-apis/congress" target="_blank" rel="noopener">Bargo</a> · stock prices via Finnhub · charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView</a> Lightweight Charts.</footer>
 
@@ -394,63 +420,70 @@ function minis(r) {
   const rows = have.map(([k, label], i) => pull(label, r.scores[k], moved(r, k), i)).join("");
   const miss = all.filter(([k]) => r.scores[k] == null).map(([, label]) => label.toLowerCase());
   return rows + `<p class="cover">Based on ${have.length} of ${all.length} sources`
-    + (miss.length ? ` · no data from ${miss.join(", ").replace(/, ([^,]*)$/, " or $1")}` : "") + `.</p>`;
+    + (miss.length ? ` · no data from ${miss.join(", ").replace(/, ([^,]*)$/, " or $1")}` : "") + `.</p>`
+    + `<details class="more how"><summary>How the bar works</summary><div class="why">Each source gets its own score from 0% (all bearish) to 100% (all bullish). `
+    + `The big bar is the plain average of the sources that have something to say today. `
+    + `65% or more reads Bullish, 55 to 64% Leaning bullish, 45 to 54% Neutral, 35 to 44% Leaning bearish, and under 35% Bearish. `
+    + `A reading from only 1 or 2 sources is shown but left out of the rankings.</div></details>`;
 }
 
 function why(r) {
-  const out = [];
+  // evidence in the order of the bar's rows; context that isn't counted goes in its own block
+  const out = [], add = (k, html) => out.push([k, html]);
   const b = r.buzz;
   if (b) {
     const d = b.mentions - b.mentions_24h_ago;
-    out.push(`<b>Reddit:</b> ${b.mentions} mentions today, ${d > 0 ? d + " more than" : d < 0 ? -d + " fewer than" : "same as"} yesterday, rank #${b.rank}.`);
+    add("x1", `<b>Reddit:</b> ${b.mentions} mentions today, ${d > 0 ? d + " more than" : d < 0 ? -d + " fewer than" : "same as"} yesterday, rank #${b.rank}.`);
   }
   const n = r.news;
   if (n) {
-    out.push(`<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
+    add("a1", `<b>News:</b> ${n.n} headlines this week, ${n.pos} positive, ${n.neg} negative.`);
     const h = [...(n.top_pos || []).slice(0, 1), ...(n.top_neg || []).slice(0, 1)];
-    if (h.length) out.push(h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
+    if (h.length) add("a2", h.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} ${x.link ? `<a href="${esc(x.link)}" target="_blank" rel="noopener">${esc(x.title)}</a>` : esc(x.title)}</span>`).join("<br>"));
   }
   const rd = r.reddit;
   if (rd && rd.comments >= 10) {
     const tone = rd.score >= 0.05 ? "upbeat" : rd.score <= -0.05 ? "gloomy" : "mixed";
-    out.push(`<b>WallStreetBets:</b> ${rd.comments} comments in the last ${rd.days} day${rd.days > 1 ? "s" : ""}, tone ${tone}.`);
+    add("e1", `<b>WallStreetBets:</b> ${rd.comments} comments in the last ${rd.days} day${rd.days > 1 ? "s" : ""}, tone ${tone}.`);
   }
   const bs = r.bluesky;
   if (bs && bs.n >= 5) {
-    out.push(`<b>Bluesky:</b> ${bs.n} posts from ${bs.authors} people in 3 days, ${bs.pos} positive, ${bs.neg} negative.`);
+    add("e2", `<b>Bluesky:</b> ${bs.n} posts from ${bs.authors} people in 3 days, ${bs.pos} positive, ${bs.neg} negative.`);
     const ex = [...(bs.top_pos || []), ...(bs.top_neg || [])];
-    if (ex.length) out.push(ex.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} "${esc(x.text)}"</span>`).join("<br>"));
+    if (ex.length) add("e3", ex.map(x => `<span class="hl ${x.score > 0 ? "up" : "dn"}">${x.score > 0 ? "▲" : "▼"} "${esc(x.text)}"</span>`).join("<br>"));
   }
   const a = r.analysts;
   if (a) {
     const buys = a.strong_buy + a.buy, sells = a.sell + a.strong_sell;
     let trend = "";
     if (a.buys_3m_ago != null && buys !== a.buys_3m_ago) trend = ` That's ${Math.abs(buys - a.buys_3m_ago)} ${buys > a.buys_3m_ago ? "more" : "fewer"} buy rating${Math.abs(buys - a.buys_3m_ago) === 1 ? "" : "s"} than 3 months ago.`;
-    out.push(`<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell.${trend} Analysts are upbeat on most stocks, so the bar compares them with their usual optimism. A typical stock reads 50%.`);
+    add("b1", `<b>Analysts:</b> ${buys} buy, ${a.hold} hold, ${sells} sell.${trend} Analysts are upbeat on most stocks, so the bar compares them with their usual optimism. A typical stock reads 50%.`);
   }
   const sh = r.short;
-  if (sh) out.push(`<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, against ${sh.base_pct}% normally. `
+  if (sh) add("f1", `<b>Short-sale volume:</b> ${sh.recent_pct}% of this week's trading volume was short sales, against ${sh.base_pct}% normally. `
     + `That's daily trading. Short interest, the number of shares still sold short, is a separate figure reported twice a month.`);
   const st = r.stakes;
   if (st && st.filings && st.filings.length) {
-    out.push(`<b>Big investors with 5%+ stakes:</b> ` + [...st.filings].sort((a, b) => (b.kind === "13D" && !b.amendment) - (a.kind === "13D" && !a.amendment)).slice(0, 3).map(f => {
+    add("d1", `<b>Big investors with 5%+ stakes:</b> ` + [...st.filings].sort((a, b) => (b.kind === "13D" && !b.amendment) - (a.kind === "13D" && !a.amendment)).slice(0, 3).map(f => {
       const what = f.pct < 5 ? `cut to ${f.pct}% (below 5%)` : f.amendment
         ? (f.change != null && f.change !== 0 ? `${f.change > 0 ? "raised" : "cut"} to ${f.pct}%` : `updated, ${f.pct}%`)
         : `new ${f.kind === "13D" ? "activist " : ""}stake, ${f.pct}%`;
       return `${esc(f.investor)} ${what} (${f.date})`;
     }).join("; ") + ".");
   }
-  if (r.pros && r.pros.length) out.push(`<b>Famous investors last quarter:</b> ` + r.pros.map(m => `${esc(m.person)} ${ACT[m.act].toLowerCase()}`).join(", ") + ".");
+  if (r.pros && r.pros.length) add("x2", `<b>Famous investors last quarter:</b> ` + r.pros.map(m => `${esc(m.person)} ${ACT[m.act].toLowerCase()}`).join(", ") + ".");
   const cg = r.congress;
-  if (cg && cg.buy + cg.sell) out.push(`<b>Congress:</b> ${cg.buy} buy${cg.buy === 1 ? "" : "s"} and ${cg.sell} sale${cg.sell === 1 ? "" : "s"} by ${cg.members} member${cg.members > 1 ? "s" : ""} in the last 30 days.`);
+  if (cg && cg.buy + cg.sell) add("x3", `<b>Congress:</b> ${cg.buy} buy${cg.buy === 1 ? "" : "s"} and ${cg.sell} sale${cg.sell === 1 ? "" : "s"} by ${cg.members} member${cg.members > 1 ? "s" : ""} in the last 30 days.`);
   const i = r.insiders;
   if (i) {
-    if (i.n_buyers) out.push(`<b>Insiders buying:</b> ${i.buyers.map(x => `${esc(x.owner)}${x.title ? " (" + esc(x.title) + ")" : ""} ${money(x.value)}`).join(", ")}${i.n_buyers > i.buyers.length ? "…" : ""}.`);
-    if (i.n_sellers) out.push(`<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total.`);
-    if (i.n_planned) out.push(`<b>Planned sales, not counted:</b> ${i.n_planned} insider${i.n_planned > 1 ? "s" : ""}, ${money(i.planned_value)} under pre-set trading plans.`);
-    if (!i.n_buyers && !i.n_sellers && !i.n_planned) out.push(`<b>Insiders:</b> no open-market trades in the last 90 days.`);
+    if (i.n_buyers) add("c1", `<b>Insiders buying:</b> ${i.buyers.map(x => `${esc(x.owner)}${x.title ? " (" + esc(x.title) + ")" : ""} ${money(x.value)}`).join(", ")}${i.n_buyers > i.buyers.length ? "…" : ""}.`);
+    if (i.n_sellers) add("c2", `<b>Insiders selling:</b> ${i.n_sellers} insider${i.n_sellers > 1 ? "s" : ""}, ${money(i.sell_value)} total.`);
+    if (i.n_planned) add("x4", `<b>Planned sales:</b> ${i.n_planned} insider${i.n_planned > 1 ? "s" : ""}, ${money(i.planned_value)} under pre-set trading plans.`);
+    if (!i.n_buyers && !i.n_sellers && !i.n_planned) add("c3", `<b>Insiders:</b> no open-market trades in the last 90 days.`);
   }
-  return out.join("<br>");
+  out.sort((x, y) => x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0);
+  const main = out.filter(x => x[0][0] !== "x").map(x => x[1]), also = out.filter(x => x[0][0] === "x").map(x => x[1]);
+  return main.join("<br>") + (also.length ? `<div class="also"><div class="lab">Also worth knowing, not in the bar</div>${also.join("<br>")}</div>` : "");
 }
 
 function change(r) {
@@ -482,8 +515,10 @@ function star(r) {
   return `<button type="button" class="star" aria-pressed="${on}" aria-label="${on ? "Remove" : "Add"} ${esc(r.ticker)} ${on ? "from" : "to"} my stocks" onclick="toggleWatch(event, '${r.ticker}')">${on ? "★" : "☆"}</button>`;
 }
 function toggleWatch(ev, t) {
-  ev.stopPropagation();
-  watch = watch.includes(t) ? watch.filter(x => x !== t) : [...watch, t];
+  if (ev) ev.stopPropagation();
+  const adding = !watch.includes(t);
+  watch = adding ? [...watch, t] : watch.filter(x => x !== t);
+  if (ev) toast(adding ? `${t} added to My stocks` : `${t} removed from My stocks`, adding ? "" : "Undo", () => toggleWatch(null, t));
   try { localStorage.setItem(WKEY, JSON.stringify(watch)); } catch (e) {}
   document.querySelectorAll(".star").forEach(b => {
     const tk = b.closest(".card").dataset.t;
@@ -494,6 +529,13 @@ function toggleWatch(ev, t) {
     }
   });
   renderMine();
+}
+function toast(text, act, fn) {
+  const el = $("toast");
+  el.firstElementChild.textContent = text;
+  const b = el.lastElementChild; b.textContent = act || ""; b.hidden = !act;
+  b.onclick = () => { el.classList.remove("on"); fn && fn(); };
+  el.classList.add("on"); clearTimeout(el._t); el._t = setTimeout(() => el.classList.remove("on"), 4000);
 }
 function renderMine() {
   $("sec-mine").hidden = !watch.length;
@@ -552,9 +594,7 @@ async function loadChart(t, box) {
   try {
     const [, data] = await Promise.all([loadLib(), fetch(`series/${t}.json`).then(r => r.ok ? r.json() : { r: [], e: [] })]);
     Object.assign(cs, { t, data, box });
-    // start on the Overall chart, or on the one with the most history while Overall is still filling in
-    const n = k => new Set(data.r.filter(x => x[SERIES[k][0]] != null).map(x => nyDay.format(new Date(x[0] * 1000)))).size;
-    cs.kind = n("overall") >= 5 ? "overall" : Object.keys(SERIES).sort((a, b) => n(b) - n(a))[0];
+    cs.kind = "overall";  // the chart always opens on the same reading as the big bar
     box.innerHTML = `<div class="ctabs" role="tablist">${Object.entries(SERIES).map(([k, v]) =>
         `<button type="button" role="tab" data-k="${k}" onclick="setChart({kind:'${k}'})">${v[2].replace(" sentiment", "")}</button>`).join("")}</div>
       <div class="ctitle"></div><div class="chart"></div>
@@ -607,6 +647,9 @@ function drawChart() {
   if (chart) { chart.remove(); chart = null; }
   const el = box.querySelector(".chart"), note = box.querySelector(".cnote");
   box.querySelector(".ctitle").textContent = `${title} · ${cs.t}`;
+  const all = chartDays(col, vcol).length;  // range buttons only once there's more than a month; EMA needs 9+ days
+  box.querySelector(".ctools span").hidden = all <= 22;
+  const eb = box.querySelector('[data-o="ema"]'); eb.disabled = all < 9; eb.title = all < 9 ? "Needs 9 or more days of readings" : "";
   if (!ds.length) {
     el.style.height = "0"; note.textContent = "No readings for this chart yet. We record 4 times every weekday, so it fills in over the coming days.";
     box.querySelector(".events").innerHTML = ""; return;
@@ -688,12 +731,15 @@ function priceWidget(el, r) {
   sc.async = true;
   sc.textContent = JSON.stringify({ symbol: `${r.ex}:${t.replace("-", ".")}`, width: "100%", locale: "en", colorTheme: "dark", isTransparent: true });
   el.firstElementChild.appendChild(sc);
+  const ok = () => el.querySelector("iframe") && el.classList.add("ready");
+  new MutationObserver((_, o) => { if (ok()) o.disconnect(); }).observe(el, { childList: true, subtree: true });
+  setTimeout(() => { if (!el.classList.contains("ready")) el.classList.add("gone"); }, 8000);  // blocked or slow: no blank gap
 }
 
 function card(r, big) {
-  return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
-    <div class="top"><div class="tk">${esc(r.ticker)}${star(r)}</div><div class="nm">${esc(r.name)}</div></div>
-    ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}</div>${big ? arena(r.scores.overall) : tug(r.scores.overall)}${chips(r)}
+  return `<div class="card${big ? " big" : ""}" data-t="${esc(r.ticker)}" ${big ? "" : `role="button" tabindex="0" aria-label="${esc(r.ticker)}, ${mood(r.scores.overall)}, ${r.scores.overall ?? 50}% bullish, from ${sources(r)} of ${Object.keys(DATA.components).length} sources" onclick="show('${r.ticker}')" onkeydown="if(event.target===this&&(event.key==='Enter'||event.key===' ')){event.preventDefault();show('${r.ticker}')}"`}>
+    <div class="top">${big ? `<h2 class="tk" tabindex="-1">${esc(r.ticker)}${star(r)}</h2>` : `<div class="tk">${esc(r.ticker)}${star(r)}</div>`}<div class="nm">${esc(r.name)}</div></div>
+    ${big ? `<div class="tv"></div>` : ""}<div class="mood">${mood(r.scores.overall)}${change(r)}${big ? "" : `<span class="srcs">${sources(r)} of ${Object.keys(DATA.components).length} sources</span>`}</div>${big ? arena(r.scores.overall) : tug(r.scores.overall)}${chips(r)}
     ${big ? minis(r) + `<div class="chartbox"></div>`
       + `<h3 class="sub3">What's behind it</h3><div class="why">${why(r)}</div>`
       + `<div class="actions"><button type="button" class="sharebtn" onclick="share('${r.ticker}')"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16a3 3 0 0 0-2.4 1.2l-6.7-3.4a3 3 0 0 0 0-1.6l6.7-3.4A3 3 0 1 0 15 7l-6.7 3.4a3 3 0 1 0 0 3.2L15 17a3 3 0 1 0 3-1z"/></svg>Share ${esc(r.ticker)}</button><span class="copied" role="status" aria-live="polite"></span></div>` : ""}</div>`;
@@ -712,9 +758,14 @@ window.addEventListener("popstate", () => {
 function show(q, fromHistory) {
   const t = String(q).trim().toUpperCase().replace(/^\$/, "");
   const r = by[t];
-  if (!r) {
-    $("msg").textContent = t ? `No data for ${t} today. We cover the S&P 500 plus the most-discussed stocks on Reddit; try another ticker.` : "";
-    $("focus").innerHTML = ""; setHash(t, fromHistory); return;
+  if (!r) {  // say so where the stock would have opened, and don't leave a broken link in the address bar
+    if (!t) return;
+    $("focus").innerHTML = `<div class="missnote" tabindex="-1"><b>No data for ${esc(t)} today.</b> We cover the S&amp;P 500 plus the most-discussed stocks on Reddit. Try another ticker, or tap Random.</div>`;
+    $("sr").textContent = `No data for ${t} today.`;
+    const y = $("focus").getBoundingClientRect().top + scrollY - document.querySelector(".searchbar").offsetHeight - 12;
+    window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (fromHistory) history.replaceState(null, "", location.pathname + location.search);
+    return;
   }
   $("msg").textContent = "";
   $("q").value = t;
@@ -734,6 +785,8 @@ function show(q, fromHistory) {
   }));
   }
   setHash(t, fromHistory);
+  $("sr").textContent = `${t}, ${r.name}: ${mood(r.scores.overall)}` + (r.scores.overall != null ? `, ${r.scores.overall}% bullish.` : ".");
+  if (!fromHistory) big.querySelector("h2.tk").focus({ preventScroll: true });
   // bring the search box and the opened stock into view (not the page top, where the market panel sits)
   const y = $("focus").getBoundingClientRect().top + scrollY - document.querySelector(".searchbar").offsetHeight - 12;
   window.scrollTo({ top: y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -760,7 +813,7 @@ function scorePanel(sc) {
       + `<div class="sts">${tile("Most bullish", h.bull, "bu")}${tile("Most bearish", h.bear, "be")}${tile("All stocks", h.all, "al")}</div>`
       + `<p class="wait">Bullish picks beat bearish ones on ${h.wins} of ${h.n} evening${h.n > 1 ? "s" : ""}${h.n < 20 ? ". Too few to judge yet" : ""}.</p></div>`;
   }).join("");
-  const l = sc.latest, chip = t => `<button type="button" class="tkc" onclick="show('${t}')">${esc(t)}</button>`;
+  const l = sc.latest, chip = t => by[t] ? `<button type="button" class="tkc" onclick="show('${t}')">${esc(t)}</button>` : `<span class="tkc" title="Not covered today">${esc(t)}</span>`;
   const picks = l ? `<div class="scp"><div><b class="bu">Bullish picks, ${niceDay(l.day, true)}</b>${l.bulls.map(chip).join("")}</div>`
     + `<div><b class="be">Bearish picks, ${niceDay(l.day, true)}</b>${l.bears.map(chip).join("")}</div></div>` : "";
   return `<div class="scg">${hz}</div>${picks}<p class="hint" style="margin:12px 0 0 15px">Tracking since ${niceDay(sc.start)}, ${sc.days} evening${sc.days > 1 ? "s" : ""} of picks so far. Results are the average price change, with equal amounts in each stock and no trading costs. Past results don't promise future ones.</p>`;
@@ -785,7 +838,7 @@ function marketPanel() {
   }
   return `<div class="market"><div class="head"><div class="ttl">Overall market mood</div>${m.spx ? `<span class="mstamp" title="Market data from the ${esc(m.spx.date)} close">${niceDay(m.spx.date, true)} close</span>` : ""}</div>
     <div class="lvl">${esc(mood.label)}</div>${arena(mood.overall)}<p class="note">${esc(mood.note)}</p>${rows || ""}
-    <details class="more"><summary>Details</summary><div class="why">${f.join("<br>")}</div></details></div>`;
+    <details class="more"><summary>S&amp;P 500, fear gauge &amp; inflation</summary><div class="why">${f.join("<br>")}</div></details></div>`;
 }
 
 function fill(id, list) { $(id).innerHTML = list.length ? list.map(r => card(r)).join("") : `<p class="hint">Nothing to show yet.</p>`; }
@@ -818,13 +871,14 @@ if (!rows.length) {
     .sort((a, b) => Math.min(...a.flags.map(f => rank[f.label] ?? 9)) - Math.min(...b.flags.map(f => rank[f.label] ?? 9))).slice(0, 6));
   fill("hot", rows.filter(r => r.buzz && r.buzz.mentions >= 10)
     .sort((a, b) => (b.buzz.mentions - b.buzz.mentions_24h_ago) - (a.buzz.mentions - a.buzz.mentions_24h_ago)).slice(0, 6));
-  const solid = scored.filter(r => sources(r) >= 2);  // rankings only for readings resting on 2+ sources
-  const ranked = { bulls: [...solid].sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
-                   bears: [...solid].sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
+  const solid = scored.filter(r => sources(r) >= 3);  // rankings only for readings resting on 3+ sources
+  const ranked = { bulls: solid.filter(r => r.scores.overall >= 55).sort((a, b) => b.scores.overall - a.scores.overall).slice(0, 6),
+                   bears: solid.filter(r => r.scores.overall < 45).sort((a, b) => a.scores.overall - b.scores.overall).slice(0, 6) };
   window.rankTab = k => {
     ["bulls", "bears"].forEach(x => $("tab-" + x).setAttribute("aria-selected", x === k));
     syncTabs($("tab-bulls").parentElement);
     fill("ranked", ranked[k]);
+    if (!ranked[k].length) $("ranked").innerHTML = `<p class="hint">No stock reads clearly ${k === "bulls" ? "bullish" : "bearish"} today.</p>`;
   };
   rankTab("bulls");
   if (location.hash.length > 1) show(decodeURIComponent(location.hash.slice(1)), true);

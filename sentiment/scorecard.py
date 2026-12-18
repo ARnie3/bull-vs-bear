@@ -1,7 +1,7 @@
 """Public scorecard: do the bars mean anything?
 
 Every evening's snapshot (history/<date>.json) holds the page's rankings. We take its 10 most bullish and
-10 most bearish stocks (2+ sources, like the page), buy them at the NEXT trading day's close (someone
+10 most bearish stocks (3+ sources, like the page), buy them at the NEXT trading day's close (someone
 reading the page that evening couldn't have bought earlier), and check the price 5 and 20 trading days
 later. The yardstick is every stock we cover, bought the same way. Prices are the last quote we recorded
 each New York day (the evening run, after the close). Equal-weighted, no costs: a rough, honest check.
@@ -26,7 +26,7 @@ def picks(snap):
     """(bulls, bears, everyone) tickers from one snapshot, ranked like the page."""
     keys = list(snap.get("components", {}))
     rows = [r for r in snap["rows"] if r["scores"].get("overall") is not None
-            and sum(r["scores"].get(k) is not None for k in keys) >= 2]
+            and sum(r["scores"].get(k) is not None for k in keys) >= 3]
     rows.sort(key=lambda r: r["scores"]["overall"], reverse=True)
     t = [r["ticker"] for r in rows]
     return t[:TOP], t[::-1][:TOP], t
