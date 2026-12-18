@@ -8,6 +8,9 @@ from .news import _analyzer
 API = "https://api.bsky.app/xrpc/app.bsky.feed.searchPosts?"
 CASHTAG = re.compile(r"\$[A-Za-z]{1,5}\b")
 BOTTY = re.compile(r"^(market news|stock alert|breaking|news:|unusual options|top gainers|top losers|\W*\$[A-Z]+ \d)", re.I)
+# automated AI "sentiment summary" accounts ("🔴 $GME: Investors are largely bearish ... [73% confidence]"):
+# not a person's view, and their "bearish, though some see positive signs" wording fools the word scorer
+SUMMARY = re.compile(r"\[\d+% confidence\]|stocks summary|^\W*\$[A-Z]{1,5}: investors are", re.I)
 
 
 def _search(ticker):
@@ -40,7 +43,7 @@ def summarize(t, posts, since):
     for p in posts:
         text = re.sub(r"\s+", " ", p["text"]).strip()
         if (p["at"] < since or not tag.search(text) or len(CASHTAG.findall(text)) > 3 or BOTTY.search(text)
-                or text[:80].lower() in seen or per_author.get(p["author"], 0) >= 2):
+                or SUMMARY.search(text) or text[:80].lower() in seen or per_author.get(p["author"], 0) >= 2):
             continue
         seen.add(text[:80].lower()); per_author[p["author"]] = per_author.get(p["author"], 0) + 1
         keep.append(dict(p, text=text[:220], score=round(sia.polarity_scores(text)["compound"], 2)))
