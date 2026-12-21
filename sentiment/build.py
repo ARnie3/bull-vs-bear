@@ -235,7 +235,7 @@ def main():
     spot = [dict(person=f["person"], fund=f["fund"], period=f["period"], filed=f["filed"], value=f["value"],
                  count=f["count"], moves=[_pick(m, "t", "name", "act", "w") for m in f["moves"] if m["w"] >= 0.005][:6])
             for f in pros if any(m["w"] >= 0.005 for m in f["moves"])]
-    data = dict(market=dict(mkt, mood=market_mood(mkt), part_names=MARKET_PARTS), date=today,
+    data = dict(market=dict(mkt, mood=market_mood(mkt), part_names=MARKET_PARTS), date=today, built=int(time.time()),
                 pros=spot, pro_day=dt.date.today().toordinal() % len(spot) if spot else 0, prev_date=prev_day, components={k: v[0] for k, v in COMPONENTS.items()}, rows=rows)
 
     if not a.fast:  # the daily snapshot is the evening reading

@@ -79,6 +79,8 @@
   @keyframes live { 70% { box-shadow:0 0 0 7px rgba(74,222,128,0); } 100% { box-shadow:0 0 0 0 rgba(74,222,128,0); } }
   @media (prefers-reduced-motion: reduce) { .stamp::before { animation:none; box-shadow:0 0 0 3px rgba(74,222,128,.15); } }
   .when { color:var(--ink2); font-weight:600; }
+  .stamp.late { color:var(--ink2); border-color:var(--star); }
+  .stamp.late::before { background:var(--star); animation:none; box-shadow:none; }
   /* one search pill: magnifier, ticker field, a dice for a random stock, and a round arrow to look it up.
      Focus lights the edge in the bull-to-bear gradient */
   .search { display:flex; align-items:center; gap:6px; margin:0 auto; max-width:560px; min-height:54px; box-sizing:border-box; padding:6px 6px 6px 16px;
@@ -896,6 +898,19 @@ function marketPanel() {
     <details class="more"><summary>S&amp;P 500, fear gauge &amp; inflation</summary><div class="why">${f.join("<br>")}${m.spx ? `<br><span class="cnote">Prices from the ${niceDay(m.spx.date)} close.</span>` : ""}</div></details></div>`;
 }
 
+// Updates run 4 times each weekday; the longest normal gap is overnight, about 15 hours. More than 20 weekday
+// hours since the last one means they've stopped, so the stamp says so instead of looking live.
+function staleCheck() {
+  if (!DATA.built) return;
+  let h = 0;
+  for (let t = DATA.built * 1000; t < Date.now() && h <= 20; t += 3600e3) if (![0, 6].includes(new Date(t).getUTCDay())) h++;
+  if (h <= 20) return;
+  const at = new Date(DATA.built * 1000).toLocaleString("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+  const el = $("date");
+  el.classList.add("late");
+  el.innerHTML = `<span>Last updated <span class="when">${at}</span>. Updates are running late.</span>`;
+}
+
 function fill(id, list) {
   const cols = getComputedStyle($(id)).gridTemplateColumns.split(" ").length || 1;
   if (list.length > cols) list = list.slice(0, list.length - list.length % cols);  // full rows only
@@ -913,6 +928,7 @@ if (!rows.length) {
   $("msg").textContent = "No data yet. Run the nightly build.";
 } else {
   $("date").innerHTML = `<span>Updated <span class="when">${niceDay(DATA.date)}</span></span>`; $("date").hidden = false;
+  staleCheck();
   $("market").innerHTML = marketPanel();
   const mm = DATA.market && DATA.market.mood;  // the stage lights lean with the market
   if (mm && mm.overall != null) document.documentElement.style.setProperty("--lean", Math.max(0, Math.min(1, (mm.overall - 20) / 60)).toFixed(2));
