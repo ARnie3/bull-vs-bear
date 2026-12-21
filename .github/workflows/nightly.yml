@@ -28,6 +28,7 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 120          # a healthy run takes 12-55 min; fail fast instead of blocking 6 h
     steps:
       - uses: actions/checkout@v4
 

@@ -42,7 +42,7 @@ def summarize(t, posts, since):
     seen, keep, per_author = set(), [], {}
     for p in posts:
         text = re.sub(r"\s+", " ", p["text"]).strip()
-        text = re.sub(r"(\s*[\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]+)*\s*\blink\b\s*$", "", text, flags=re.I)  # leftover link-card marker
+        text = re.sub(r"[\s\U0001F300-\U0001FAFF\u2600-\u27BF\uFE0F]*\blink\s*$", "", text, flags=re.I)  # leftover link-card marker (one flat class: no runaway backtracking)
         if (p["at"] < since or not tag.search(text) or len(CASHTAG.findall(text)) > 3 or BOTTY.search(text)
                 or SUMMARY.search(text) or text[:80].lower() in seen or per_author.get(p["author"], 0) >= 2):
             continue
