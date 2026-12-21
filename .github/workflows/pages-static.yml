@@ -1,0 +1,29 @@
+name: Publish static site
+on:
+  push:
+    branches: [public-site]
+    paths: ['dist/**']
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: static-pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: test -s dist/index.html && test -s dist/build.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v4
